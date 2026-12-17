@@ -1,0 +1,322 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matumizi | Mare Mare POS</title>
+<style>
+:root {
+    color-scheme: light;
+    --navy: #17243a;
+    --navy2: #22344f;
+    --red: #c92732;
+    --bg: #f2f4f7;
+    --white: #fff;
+    --text: #202b3b;
+    --muted: #718096;
+    --line: #e0e5ec;
+    --green: #18794e;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 "Segoe UI", Arial, sans-serif;
+}
+.topbar {
+    min-height: 68px;
+    padding: 0 24px;
+    background: var(--navy);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+.brand { font-size: 17px; font-weight: 750; letter-spacing: .02em; }
+.brand small {
+    display: block;
+    color: #b9c5d5;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 15px;
+    border: 1px solid #64748b;
+    border-radius: 8px;
+    color: white;
+    text-decoration: none;
+    font-weight: 650;
+}
+.back:hover { background: var(--navy2); }
+main { width: min(1050px, calc(100% - 32px)); margin: 28px auto 50px; }
+.heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+h1 { margin: 0; color: var(--navy); font-size: 28px; letter-spacing: -.5px; }
+.subtitle { margin: 4px 0 0; color: var(--muted); }
+.shift {
+    padding: 11px 15px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--white);
+    color: var(--muted);
+    font-size: 13px;
+}
+.shift strong { color: var(--navy); }
+.panel {
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--white);
+    box-shadow: 0 5px 20px rgba(23,36,58,.045);
+}
+.panel h2 { margin: 0 0 5px; color: var(--navy); font-size: 18px; }
+.panel-intro { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 17px;
+}
+.field { min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+label {
+    display: block;
+    margin-bottom: 6px;
+    color: #344256;
+    font-size: 13px;
+    font-weight: 700;
+}
+input, select, textarea {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid #cfd6df;
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+    outline: none;
+}
+textarea { min-height: 82px; resize: vertical; }
+input:focus, select:focus, textarea:focus {
+    border-color: #4777ad;
+    box-shadow: 0 0 0 3px rgba(71,119,173,.12);
+}
+input[type=file] { padding: 9px; font-size: 13px; }
+.hint { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+.actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+}
+.notice { color: var(--muted); font-size: 12px; }
+.submit {
+    min-height: 48px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--red);
+    color: white;
+    font: inherit;
+    font-weight: 750;
+    cursor: pointer;
+}
+.submit:hover { background: #a91f29; }
+.messages { margin-bottom: 16px; }
+.message {
+    margin-bottom: 8px;
+    padding: 12px 15px;
+    border-radius: 8px;
+    background: #e9f6ef;
+    color: var(--green);
+    font-size: 14px;
+}
+.message.error { background: #fff0f0; color: #a51f2b; }
+.history { margin-top: 25px; }
+.history h2 { margin: 0 0 12px; color: var(--navy); font-size: 18px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: white; }
+table { width: 100%; border-collapse: collapse; min-width: 620px; }
+th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+th { background: #f7f8fa; color: #657287; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+td { font-size: 13px; }
+tr:last-child td { border-bottom: 0; }
+.amount { color: var(--navy); font-weight: 750; white-space: nowrap; }
+.empty { padding: 25px; color: var(--muted); text-align: center; }
+@media(max-width:650px) {
+    .topbar { padding: 0 15px; }
+    main { width: min(100% - 22px, 1050px); margin-top: 18px; }
+    .heading { align-items: flex-start; flex-direction: column; }
+    .grid { grid-template-columns: 1fr; }
+    .field.full { grid-column: auto; }
+    .panel { padding: 17px; }
+    .actions { align-items: stretch; flex-direction: column; }
+    .submit { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        MARE MARE
+        <small>General Shop · Point of Sale</small>
+    </div>
+    <a class="back" href="/pos/sell/">← Back to POS</a>
+</header>
+
+<main>
+    <div class="heading">
+        <div>
+            <h1>Matumizi</h1>
+            <p class="subtitle">Record a shop expense and submit its supporting evidence.</p>
+        </div>
+        <div class="shift">
+            Cashier: <strong>{{ request.user.display_name|default:request.user.username }}</strong><br>
+            Till: <strong>{{ shift.till }}</strong>
+        </div>
+    </div>
+
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="message {% if message.tags == 'error' %}error{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <section class="panel">
+        <h2>Record an expense</h2>
+        <p class="panel-intro">
+            Enter the amount and purpose accurately. The owner will receive an email notification.
+        </p>
+
+        <form method="post" enctype="multipart/form-data" autocomplete="off">
+            {% csrf_token %}
+
+            <div class="grid">
+                <div class="field">
+                    <label for="category">Expense category *</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select category</option>
+                        {% for category in categories %}
+                        <option value="{{ category.pk }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="amount">Amount (KSh) *</label>
+                    <input id="amount" name="amount" type="number"
+                           min="0.01" max="10000000" step="0.01"
+                           inputmode="decimal" placeholder="e.g. 350" required>
+                </div>
+
+                <div class="field full">
+                    <label for="description">What was the money used for? *</label>
+                    <textarea id="description" name="description"
+                              maxlength="200" minlength="3"
+                              placeholder="e.g. Lunch for the delivery team"
+                              required></textarea>
+                </div>
+
+                <div class="field">
+                    <label for="payee">Recipient name</label>
+                    <input id="payee" name="payee" maxlength="120"
+                           placeholder="Name of person or business">
+                </div>
+
+                <div class="field">
+                    <label for="recipient_phone">Recipient phone</label>
+                    <input id="recipient_phone" name="recipient_phone"
+                           type="tel" maxlength="20" placeholder="07XXXXXXXX">
+                </div>
+
+                <div class="field">
+                    <label for="paid_from">Where did the money come from? *</label>
+                    <select id="paid_from" name="paid_from" required>
+                        <option value="">Select payment source</option>
+                        {% for code, label in paid_from %}
+                        <option value="{{ code }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="hint">
+                        Only cash taken from this till will reduce its expected drawer balance.
+                    </span>
+                </div>
+
+                <div class="field">
+                    <label for="reference">M-PESA / transaction / receipt reference</label>
+                    <input id="reference" name="reference" maxlength="60"
+                           placeholder="Transaction code or receipt number">
+                </div>
+
+                <div class="field full">
+                    <label for="evidence">Attach evidence</label>
+                    <input id="evidence" name="evidence" type="file"
+                           accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf">
+                    <span class="hint">Upload a clear receipt or supporting photo. JPG, PNG, WEBP or PDF. Maximum 8 MB.</span>
+                </div>
+            </div>
+
+            <div class="actions">
+                <span class="notice">
+                    Expenses are permanently recorded. Mistakes must be reviewed by management.
+                </span>
+                <button class="submit" type="submit">Record expense</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="history">
+        <h2>My recent expenses</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Payment source</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in own_expenses %}
+                    <tr>
+                        <td>{{ expense.date|date:"d M Y" }}</td>
+                        <td>{{ expense.category.name }}</td>
+                        <td>{{ expense.description }}</td>
+                        <td>{{ expense.get_paid_from_display }}</td>
+                        <td class="amount">KSh {{ expense.amount|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="empty">You have not recorded any expenses yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

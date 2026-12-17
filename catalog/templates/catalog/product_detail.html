@@ -1,0 +1,90 @@
+{% extends "core/base.html" %}{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<div class="catalog-detail-page">
+  <section class="catalog-detail-overview" aria-label="Product summary">
+    <div class="catalog-detail-title">
+      <p class="catalog-detail-kicker">Product details</p>
+      <h1>{{ product.name }} {% if not product.active %}<span class="pill bad">inactive</span>{% endif %}</h1>
+    </div>
+    <dl class="catalog-detail-summary">
+      <div><dt>SKU</dt><dd>{{ product.sku }}</dd></div>
+      <div><dt>Stock</dt><dd><strong>{{ stock_text }}</strong> {% if product.is_low %}<span class="pill low">Low</span>{% endif %}</dd></div>
+      <div><dt>Shelf</dt><dd>{{ product.shelf.code|default:"none" }}</dd></div>
+      <div><dt>Price</dt><dd>KES {{ product.selling_price }}</dd></div>
+      {% if show_cost %}<div><dt>Average cost</dt><dd>KES {{ product.avg_cost }} / {{ product.base_unit }}</dd></div>{% endif %}
+    </dl>
+  </section>
+
+  <nav class="catalog-detail-actions noprint" aria-label="Product actions">
+    <a class="btn ghost" data-back href="/manage/products/">Back to products</a>
+    {% if "labels.print" in perms %}<a class="btn ghost" href="/manage/labels/?product={{ product.pk }}">Print labels</a>{% endif %}
+    {% if "stock.view" in perms %}<a class="btn ghost" href="/manage/stock/{{ product.pk }}/">Stock history</a>{% endif %}
+    {% if "stock.adjust" in perms %}<a class="btn ghost" href="/manage/stock/{{ product.pk }}/adjust/">Adjust stock</a>{% endif %}
+    <a class="btn ghost" href="{% url 'selling-units' product.pk %}">Selling units</a>
+    {% if "stock.view" in perms %}<a class="btn ghost" href="{% url 'bottle-stock' product.pk %}">Bottles</a>{% endif %}
+    {% if form and product.active %}<form method="post" action="{% url 'product-delete' product.pk %}">{% csrf_token %}<button class="ghost" type="submit" onclick="return confirm('Delete {{ product.name|escapejs }}? It will become inactive.');">Delete</button></form>{% endif %}
+  </nav>
+
+  <section class="catalog-detail-section">
+    <div class="catalog-detail-section-head"><div><h2>Codes the scanner can read</h2><p>Barcodes linked to this product and its packs.</p></div></div>
+    <div class="catalog-detail-table-wrap">
+      <table><tr><th>Code</th><th>Type</th><th>Applies to</th></tr>
+      {% for c in codes %}<tr><td><b>{{ c.code }}</b></td><td>{{ c.get_kind_display }}</td><td>{% if c.packaging %}{{ c.packaging.name }}{% else %}single {{ product.base_unit }}{% endif %}</td></tr>{% endfor %}
+      </table>
+    </div>
+    {% if code_form %}
+    <div class="catalog-detail-edit noprint">
+      <form method="post" action="{% url 'product-add-code' product.pk %}" class="catalog-detail-form-grid">{% csrf_token %}
+        <div><label for="id_code">Add a barcode (scan it here)</label>{{ code_form.code }}</div>
+        <div>{{ code_form.kind.label_tag }}{{ code_form.kind }}</div>
+        <div>{{ code_form.packaging.label_tag }}{{ code_form.packaging }}</div>
+        <div class="catalog-detail-form-actions"><button type="submit">Add code</button></div>
+      </form>
+      <form method="post" action="{% url 'product-generate-code' product.pk %}" class="catalog-detail-form-grid">{% csrf_token %}
+        <div class="catalog-detail-wide"><p class="catalog-detail-help">No barcode on the bottle? Generate the shop's own code, then print its label.</p></div>
+        <div><label for="product-packaging">Pack size</label><select id="product-packaging" name="packaging" aria-label="Pack"><option value="">Single {{ product.base_unit }}</option>{% for p in packagings %}{% if p.active %}<option value="{{ p.pk }}">{{ p.name }}</option>{% endif %}{% endfor %}</select></div>
+        <div class="catalog-detail-form-actions"><button type="submit" class="ghost">Generate code</button></div>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="catalog-detail-section">
+    <div class="catalog-detail-section-head"><div><h2>Pack sizes</h2><p>Available ways to receive or sell this product.</p></div></div>
+    <div class="catalog-detail-table-wrap">
+      <table><tr><th>Name</th><th class="num">{{ product.base_unit|capfirst }}s in pack</th><th class="num">Price</th><th>Status</th><th></th></tr>
+      {% for p in packagings %}<tr><td>{{ p.name }}</td><td class="num">{{ p.units_per_pack }}</td><td class="num">{{ p.price }}{% if not p.selling_price %} <span class="muted">(unit x {{ p.units_per_pack }})</span>{% endif %}</td><td>{% if p.active %}<span class="pill ok">active</span>{% else %}<span class="pill bad">off</span>{% endif %}</td>
+      <td>{% if code_form %}<form method="post" action="{% url 'product-toggle-packaging' product.pk p.pk %}">{% csrf_token %}<button class="ghost" type="submit">{% if p.active %}Turn off{% else %}Turn on{% endif %}</button></form>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="5" class="muted">Sold singly only. Add a carton, crate or six-pack below if you also sell or receive in packs.</td></tr>{% endfor %}</table>
+    </div>
+    {% if pack_form %}<div class="catalog-detail-edit noprint">
+      <form method="post" action="{% url 'product-add-packaging' product.pk %}" class="catalog-detail-form-grid">{% csrf_token %}
+        <div>{{ pack_form.name.label_tag }}{{ pack_form.name }}</div>
+        <div>{{ pack_form.units_per_pack.label_tag }}{{ pack_form.units_per_pack }}</div>
+        <div>{{ pack_form.selling_price.label_tag }}{{ pack_form.selling_price }}</div>
+        <div class="catalog-detail-form-actions"><button type="submit">Add pack size</button></div>
+      </form>
+    </div>{% endif %}
+  </section>
+
+  {% if form %}<section class="catalog-detail-section">
+    <div class="catalog-detail-section-head"><div><h2>Edit product</h2><p>Update product information and save your changes.</p></div></div>
+    <form method="post" enctype="multipart/form-data" class="catalog-detail-edit" autocomplete="off">{% csrf_token %}{{ form.non_field_errors }}
+      <div class="catalog-detail-form-grid">{% for f in form.visible_fields %}
+        <div class="{% if f.name == 'description' %}catalog-detail-wide{% endif %}{% if f.field.widget.input_type == 'checkbox' %} catalog-detail-checkbox{% endif %}">
+          {% if f.field.widget.input_type == "checkbox" %}<label>{{ f }} {{ f.label }}</label>{% else %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}{{ f.errors }}
+        </div>
+      {% endfor %}</div>
+      <div class="catalog-detail-form-actions"><button type="submit">Save changes</button></div>
+    </form>
+  </section>{% endif %}
+
+  {% if movements %}<section class="catalog-detail-section">
+    <div class="catalog-detail-section-head"><div><h2>Recent stock movements</h2><p>Latest stock changes recorded for this product.</p></div></div>
+    <div class="catalog-detail-table-wrap">
+      <table><tr><th>When</th><th>Type</th><th class="num">Qty</th><th class="num">Balance</th><th>By</th><th>Reference</th></tr>
+      {% for m in movements %}<tr><td>{{ m.created_at|date:"d M H:i" }}</td><td>{{ m.get_movement_type_display }}</td><td class="num">{{ m.quantity }}</td><td class="num">{{ m.balance_after }}</td><td>{{ m.user.display_name }}</td><td>{{ m.reference }}</td></tr>{% endfor %}</table>
+    </div>
+  </section>{% endif %}
+</div>
+{% endblock %}

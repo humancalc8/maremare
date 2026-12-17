@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POS Approval</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f2f7f6;
+      color: #123d3c;
+      font-family: Arial, sans-serif;
+    }
+    .panel {
+      max-width: 480px;
+      margin: 50px auto;
+      padding: 28px;
+      background: #fff;
+      border: 1px solid #dce1e8;
+      border-radius: 14px; box-shadow: 0 12px 36px rgba(0,59,59,.08);
+    }
+    h1 { font-size: 23px; margin-top: 0; }
+    .detail { padding: 12px 0; border-bottom: 1px solid #edf0f4; }
+    .detail strong { display: block; margin-bottom: 5px; }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 14px;
+      border: 0;
+      border-radius: 7px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .approve { background: #003b3b; color: white; }
+    .reject { background: #e5484d; color: white; }
+    .warning { color: #667284; font-size: 13px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h1>POS opening approval</h1>
+    <p>A cashier is requesting permission to open a till.</p>
+
+    <div class="detail">
+      <strong>Shop</strong>
+      {{ approval_request.till.name }}
+    </div>
+
+    <div class="detail">
+      <strong>Till number</strong>
+      {{ approval_request.till.number }}
+    </div>
+
+    <div class="detail">
+      <strong>Cashier username</strong>
+      {{ approval_request.cashier_username }}
+    </div>
+
+    <div class="detail">
+      <strong>Request</strong>
+      Authorize POS opening
+    </div>
+
+    <div class="detail"><strong>Expires</strong>{{ approval_request.expires_at|date:"d M Y, H:i" }}</div>\n\n    <p class="warning">
+      This request expires automatically. Only approve it if you recognise
+      the cashier and expect this request.
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      <button class="approve" type="submit" name="decision" value="approve">
+        Approve POS opening
+      </button>
+      <button class="reject" type="submit" name="decision" value="reject">
+        Reject request
+      </button>
+    </form>
+  </main>
+</body>
+</html>

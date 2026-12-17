@@ -1,0 +1,395 @@
+
+{% extends "core/base.html" %}
+{% block title %}Add unbarcoded product{% endblock %}
+
+{% block content %}
+<style>
+.quick-product-page {
+    --qp-ink: #17243a;
+    --qp-blue: #174ea6;
+    --qp-border: #e3e8ef;
+    --qp-muted: #64748b;
+}
+
+.quick-product-page .page-head {
+    margin-bottom: 20px;
+}
+
+.quick-product-page h1 {
+    margin: 0 0 7px;
+    color: var(--qp-ink);
+    font-size: clamp(23px, 3vw, 30px);
+    font-weight: 750;
+    letter-spacing: -.5px;
+}
+
+.quick-product-page .sub {
+    max-width: 720px;
+    margin: 0;
+    color: var(--qp-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.quick-product-page .form-card {
+    max-width: 850px;
+    padding: 21px;
+    border: 1px solid var(--qp-border);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.quick-product-page .form-heading {
+    margin: 0 0 5px;
+    color: var(--qp-ink);
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.quick-product-page .form-intro {
+    margin: 0 0 19px;
+    color: var(--qp-muted);
+    font-size: 12px;
+}
+
+.quick-product-page .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.quick-product-page .full {
+    grid-column: 1 / -1;
+}
+
+.quick-product-page label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--qp-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.quick-product-page input,
+.quick-product-page select {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 12px;
+    border: 1px solid var(--qp-border);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--qp-ink);
+    font: inherit;
+    font-size: 13px;
+}
+
+.quick-product-page input:focus,
+.quick-product-page select:focus {
+    outline: 2px solid rgba(23, 78, 166, .15);
+    border-color: var(--qp-blue);
+}
+
+.quick-product-page input[type="file"] {
+    padding: 8px;
+    font-size: 12px;
+}
+
+.quick-product-page .help-text {
+    display: block;
+    margin-top: 6px;
+    color: var(--qp-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.quick-product-page .code-input {
+    text-transform: uppercase;
+    font-weight: 750;
+    letter-spacing: 2px;
+}
+
+.quick-product-page .code-preview {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 9px;
+    padding: 6px 10px;
+    border: 1px solid var(--qp-border);
+    border-radius: 7px;
+    background: #f5f7fa;
+    color: var(--qp-ink);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 2px;
+}
+
+.quick-product-page .code-example {
+    margin-top: 14px;
+    padding: 13px;
+    border: 1px solid var(--qp-border);
+    border-radius: 10px;
+    background: #f5f7fa;
+}
+
+.quick-product-page .code-example strong {
+    color: var(--qp-ink);
+    font-size: 12px;
+}
+
+.quick-product-page .code-example p {
+    margin: 5px 0 0;
+    color: var(--qp-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.quick-product-page .form-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 17px;
+    margin-top: 5px;
+    border-top: 1px solid var(--qp-border);
+}
+
+.quick-product-page button {
+    min-height: 42px;
+    padding: 10px 17px;
+    border: 1px solid var(--qp-blue);
+    border-radius: 9px;
+    background: var(--qp-blue);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.quick-product-page .cancel-link {
+    color: var(--qp-muted);
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.quick-product-page .cancel-link:hover {
+    color: var(--qp-blue);
+}
+
+@media(max-width: 600px) {
+    .quick-product-page .form-card {
+        padding: 15px;
+    }
+
+    .quick-product-page .form-grid {
+        grid-template-columns: 1fr;
+        gap: 13px;
+    }
+
+    .quick-product-page .full {
+        grid-column: auto;
+    }
+
+    .quick-product-page .form-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+
+    .quick-product-page .form-actions button {
+        width: 100%;
+    }
+
+    .quick-product-page .cancel-link {
+        text-align: center;
+        padding: 8px;
+    }
+}
+</style>
+
+<div class="quick-product-page">
+
+    <div class="page-head">
+        <h1>Add unbarcoded product</h1>
+        <p class="sub">
+            Create products such as plates, cups, spoons and other items
+            that do not have manufacturer barcodes. Give each product
+            a unique three-letter code for quick checkout.
+        </p>
+    </div>
+
+    <section class="form-card">
+        <h2 class="form-heading">Product information</h2>
+        <p class="form-intro">
+            Enter the product details, prices and opening physical quantity.
+        </p>
+
+        <form method="post" enctype="multipart/form-data" class="form-grid">
+            {% csrf_token %}
+
+            <div class="full">
+                <label for="new-product-name">Product name</label>
+                <input
+                    id="new-product-name"
+                    name="name"
+                    required
+                    placeholder="e.g. Plastic plates"
+                >
+            </div>
+
+            <div>
+                <label for="new-product-code">Unique 3-letter till code</label>
+                <input
+                    id="new-product-code"
+                    class="code-input"
+                    name="code"
+                    required
+                    minlength="3"
+                    maxlength="3"
+                    pattern="[A-Za-z]{3}"
+                    placeholder="PLA"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    title="Enter exactly three letters."
+                >
+
+                <span class="help-text">
+                    Suggested from the first three letters of the product name.
+                    The code must be unique.
+                </span>
+
+                <div class="code-preview" id="code-preview">---</div>
+            </div>
+
+            <div>
+                <label for="new-product-category">Category</label>
+                <select id="new-product-category" name="category">
+                    <option value="">No category</option>
+                    {% for c in categories %}
+                    <option value="{{ c.pk }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="buying-cost">Buying price per item (KSh)</label>
+                <input
+                    id="buying-cost"
+                    type="number"
+                    name="buying_cost"
+                    min="0"
+                    step="0.01"
+                    required
+                    placeholder="0.00"
+                >
+            </div>
+
+            <div>
+                <label for="selling-price">Selling price per item (KSh)</label>
+                <input
+                    id="selling-price"
+                    type="number"
+                    name="selling_price"
+                    min="0.01"
+                    step="0.01"
+                    required
+                    placeholder="0.00"
+                >
+            </div>
+
+            <div>
+                <label for="opening-quantity">Opening physical quantity</label>
+                <input
+                    id="opening-quantity"
+                    type="number"
+                    name="quantity"
+                    min="0"
+                    step="1"
+                    value="0"
+                    required
+                >
+                <span class="help-text">
+                    Enter how many items are physically available when creating the product.
+                </span>
+            </div>
+
+            <div>
+                <label for="product-image">Product photo</label>
+                <input
+                    id="product-image"
+                    type="file"
+                    name="image"
+                    accept="image/*"
+                    capture="environment"
+                >
+                <span class="help-text">
+                    Used to identify the product on the cashier terminal.
+                </span>
+            </div>
+
+            <div class="full">
+                <div class="code-example">
+                    <strong>How the till code works</strong>
+                    <p>
+                        If the product code is PLA, a cashier can enter
+                        <strong>12*PLA</strong> to add twelve plates to a sale.
+                    </p>
+                </div>
+            </div>
+
+            <div class="full form-actions">
+                <button type="submit">Create product</button>
+                <a class="cancel-link" href="{% url 'stocktake-overview' %}">
+                    Cancel and return to stocktaking
+                </a>
+            </div>
+        </form>
+    </section>
+
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    var nameInput = document.getElementById("new-product-name");
+    var codeInput = document.getElementById("new-product-code");
+    var preview = document.getElementById("code-preview");
+
+    if (!nameInput || !codeInput) {
+        return;
+    }
+
+    var manuallyEdited = false;
+
+    function updatePreview() {
+        preview.textContent = codeInput.value.toUpperCase() || "---";
+    }
+
+    codeInput.addEventListener("input", function () {
+        manuallyEdited = true;
+
+        var cleaned = codeInput.value
+            .toUpperCase()
+            .replace(/[^A-Z]/g, "")
+            .slice(0, 3);
+
+        codeInput.value = cleaned;
+        updatePreview();
+    });
+
+    nameInput.addEventListener("input", function () {
+        if (manuallyEdited) {
+            return;
+        }
+
+        var letters = nameInput.value
+            .toUpperCase()
+            .replace(/[^A-Z]/g, "");
+
+        codeInput.value = letters.slice(0, 3);
+        updatePreview();
+    });
+
+    updatePreview();
+})();
+</script>
+{% endblock %}

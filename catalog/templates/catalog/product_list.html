@@ -1,0 +1,341 @@
+{% extends "core/base.html" %}{% block title %}Products{% endblock %}
+{% block content %}
+<style>
+.product-add-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border:0;border-radius:10px;background:#a51e1f;color:#fff;font-weight:700;text-decoration:none}
+.product-add-button:hover{background:#b3372f}
+.product-add-button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+.product-photo-cell{width:80px;min-width:80px;text-align:center}
+.product-thumbnail{display:inline-block;width:64px;height:64px;object-fit:contain;vertical-align:middle;border-radius:6px;background:var(--glass-hi)}
+.product-no-photo{color:var(--muted);font-size:12px}
+.product-select-cell{width:42px;text-align:center}
+.product-actions{display:flex;align-items:center;gap:6px}
+.product-price-editor{display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.product-price-editor[hidden]{display:none}
+.product-price-editor input{width:110px;min-width:90px}
+.product-price-feedback{display:block;min-height:1em;font-size:12px}
+.bulk-toolbar{position:sticky;top:72px;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px;margin:12px 0;border:1px solid var(--k8-border);border-radius:12px;background:var(--k8-surface);box-shadow:var(--k8-shadow)}
+.bulk-toolbar label{margin:0}
+.bulk-toolbar select{min-width:240px}
+.bulk-toolbar [data-selection-count]{font-weight:700}
+.bulk-notice{margin:4px 0;color:var(--k8-muted)}
+.bulk-dialog{width:min(520px,calc(100vw - 28px));max-height:90vh;overflow:auto;border:1px solid var(--k8-border);border-radius:14px;padding:20px;background:var(--k8-surface);color:var(--k8-text);box-shadow:var(--k8-shadow)}
+.bulk-dialog::backdrop{background:rgba(20,16,16,.55)}
+.bulk-dialog h2{margin-top:0}
+.bulk-dialog label{display:block;margin:12px 0 5px}
+.bulk-dialog input,.bulk-dialog select,.bulk-dialog textarea{width:100%}
+.bulk-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.bulk-feedback{min-height:1.4em;margin:4px 0;color:var(--k8-muted)}
+.product-status{white-space:nowrap}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:760px){.product-list-wrap{overflow-x:auto}.bulk-toolbar{position:static}.product-price-editor{min-width:170px}.product-photo-cell{width:56px;min-width:56px}.product-thumbnail{width:48px;height:48px}}
+</style>
+<h1>Products</h1><p class="sub">{{ page.paginator.count }} product{{ page.paginator.count|pluralize }}.</p>
+{% if imported %}<p class="msg error">Scanned products waiting for review. Check the name and details, set a selling price and stock, then activate the product.</p>{% endif %}
+<form id="product-filters" method="get" class="filter-form filter-form--products noprint">
+  {% if imported %}<input type="hidden" name="imported" value="1">{% endif %}
+  <div class="filter-search"><label for="q">Search or scan</label><input id="q" type="search" name="q" value="{{ q }}" data-search data-autofocus data-camera-scan></div>
+  <div><label for="category">Category</label><select id="category" name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c.pk }}"{% if selected_category == c.pk|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div><label for="shelf">Shelf</label><select id="shelf" name="shelf"><option value="">All</option>{% for s in shelves %}<option value="{{ s.pk }}"{% if selected_shelf == s.pk|stringformat:"s" %} selected{% endif %}>{{ s.code }}</option>{% endfor %}</select></div>
+  <label class="filter-toggle"><input type="checkbox" name="inactive" value="1"{% if inactive %} checked{% endif %}{% if imported %} disabled{% endif %}>Show inactive</label>
+  <div class="filter-actions"><button type="submit">Search</button></div>
+</form>
+<script>
+(function () {
+  "use strict";
+  var form = document.getElementById("product-filters");
+  if (!form) return;
+  var search = form.querySelector('input[name="q"]'), timer = null;
+  function submitFilters() {
+    if (timer !== null) { window.clearTimeout(timer); timer = null; }
+    if (typeof form.requestSubmit === "function") form.requestSubmit();
+    else form.submit();
+  }
+  form.addEventListener("submit", function () {
+    if (timer !== null) { window.clearTimeout(timer); timer = null; }
+  });
+  if (search) {
+    search.addEventListener("input", function () {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(submitFilters, 350);
+    });
+  }
+  form.querySelectorAll("select, input[type='checkbox']").forEach(function (control) {
+    control.addEventListener("change", submitFilters);
+  });
+})();
+</script>
+{% if can_manage_products %}<p class="noprint"><a class="product-add-button" href="/manage/products/new/" accesskey="n">New product (Alt+N)</a></p>{% endif %}
+{% if can_select_products %}
+<section class="bulk-toolbar noprint" id="bulk-toolbar" aria-label="Bulk product actions">
+  <span><span data-selection-count>0</span> selected</span>
+  <label><input id="select-all-page" type="checkbox" aria-label="Select all products on this page"> Select this page</label>
+  <label for="bulk-action">Bulk action</label>
+  <select id="bulk-action">
+    <option value="">Choose an action...</option>
+    {% if can_change_price %}<optgroup label="Pricing">
+      <option value="set_selling_price">Set selling price</option>
+      <option value="increase_selling_price">Increase selling price</option>
+      <option value="decrease_selling_price">Decrease selling price</option>
+    </optgroup>{% endif %}
+    {% if can_change_cost %}<optgroup label="Buying price"><option value="set_buying_price">Set buying price</option></optgroup>{% endif %}
+    {% if can_manage_margin %}<optgroup label="Profit margins">
+      <option value="percentage_margin">Set gross profit margin (%)</option>
+      <option value="fixed_margin">Set fixed profit per unit</option>
+    </optgroup>{% endif %}
+    {% if can_adjust_stock %}<optgroup label="Inventory"><option value="stock">Update stock</option></optgroup>{% endif %}
+    {% if can_manage_shelves %}<optgroup label="Shelf management"><option value="shelf">Assign or move shelf</option></optgroup>{% endif %}
+    {% if can_manage_products %}<optgroup label="Product status">
+      <option value="activate">Activate</option>
+      <option value="deactivate">Deactivate</option>
+      <option value="delete">Delete selected</option>
+    </optgroup>{% endif %}
+  </select>
+  <button type="button" id="open-bulk-action">Continue</button>
+  <button type="button" class="ghost" id="clear-selection">Clear selection</button>
+</section>
+<p class="bulk-feedback noprint" id="bulk-feedback" role="status" aria-live="polite"></p>
+<dialog class="bulk-dialog noprint" id="bulk-dialog" aria-labelledby="bulk-dialog-title">
+  <h2 id="bulk-dialog-title">Bulk action</h2>
+  <p id="bulk-dialog-description"></p>
+  <label for="bulk-value" id="bulk-value-label">Value</label>
+  <input id="bulk-value" type="number" step="0.01">
+  <label for="bulk-mode" id="bulk-mode-label">Adjustment type</label>
+  <select id="bulk-mode"><option value="percent">Percentage</option><option value="fixed">Fixed amount</option></select>
+  <label for="bulk-stock-mode" id="bulk-stock-mode-label">Stock operation</label>
+  <select id="bulk-stock-mode"><option value="add">Add quantity</option><option value="reduce">Reduce quantity</option><option value="set">Set exact quantity</option></select>
+  <label for="bulk-shelf" id="bulk-shelf-label">Shelf</label>
+  <select id="bulk-shelf"><option value="">Unassigned</option>{% for s in shelves %}<option value="{{ s.pk }}">{{ s.code }} - {{ s.name }}</option>{% endfor %}</select>
+  <label for="bulk-reason" id="bulk-reason-label">Reason (optional)</label>
+  <textarea id="bulk-reason" rows="2" maxlength="250"></textarea>
+  {% if needs_stock_approval %}
+  <label for="bulk-approver-username" id="bulk-approver-username-label">Approver username</label>
+  <input id="bulk-approver-username" type="text" autocomplete="username">
+  <label for="bulk-approver-secret" id="bulk-approver-secret-label">Approver password or PIN</label>
+  <input id="bulk-approver-secret" type="password" autocomplete="current-password">
+  {% endif %}
+  <div class="bulk-dialog-actions">
+    <button type="button" class="ghost" id="cancel-bulk-action">Cancel</button>
+    <button type="button" id="apply-bulk-action">Apply to selected products</button>
+  </div>
+</dialog>
+<form id="bulk-csrf" hidden>{% csrf_token %}</form>
+{% endif %}
+<div class="product-list-wrap">
+<table>
+<tr>{% if can_select_products %}<th class="product-select-cell"><span class="sr-only">Select</span></th>{% endif %}<th>Name</th><th>Picture</th><th>Brand</th><th>Category</th><th>Shelf</th><th class="num">Selling price</th>{% if show_cost %}<th class="num">Buying price</th><th class="num">Avg cost</th>{% endif %}<th class="num">Stock</th><th>Status</th><th></th></tr>
+{% for p in page %}
+<tr data-product-row="{{ p.pk }}">
+{% if can_select_products %}<td class="product-select-cell"><input class="product-select" type="checkbox" value="{{ p.pk }}" aria-label="Select {{ p.name }}"></td>{% endif %}
+<td><a href="{% url 'product-detail' p.pk %}">{{ p.name }}</a><div class="muted">{{ p.sku }}</div></td>
+<td class="product-photo-cell">{% if p.image_url %}<img class="product-thumbnail" src="{{ p.image_url }}" alt="{{ p.name }} product photo" loading="lazy">{% else %}<span class="product-no-photo">No photo</span>{% endif %}</td>
+<td>{{ p.brand|default:"" }}</td><td>{{ p.category|default:"" }}</td><td class="product-shelf">{{ p.shelf.code|default:"" }}</td>
+<td class="num">
+  <span class="product-price-display">{{ p.selling_price }}</span>
+  {% if can_change_price %}<button type="button" class="ghost noprint edit-price" aria-label="Edit selling price for {{ p.name }}">Edit</button>
+  <span class="product-price-editor noprint" hidden>
+    <input type="number" min="0" step="0.01" value="{{ p.selling_price }}" aria-label="New selling price for {{ p.name }}">
+    <button type="button" class="save-price" data-url="/api/catalog/products/{{ p.pk }}/price/">Save</button>
+    <button type="button" class="ghost cancel-price">Cancel</button>
+  </span>
+  <span class="product-price-feedback" role="status" aria-live="polite"></span>{% endif %}
+</td>
+{% if show_cost %}<td class="num">{{ p.buying_cost }}</td><td class="num">{{ p.avg_cost }}</td>{% endif %}
+<td class="num product-stock">{{ p.stock_qty }} {% if p.is_low %}<span class="pill low">low</span>{% endif %}</td>
+<td class="product-status">{% if p.active %}<span class="pill">Active</span>{% else %}<span class="pill bad">Inactive</span>{% endif %}</td>
+<td class="product-actions">{% if p.active and can_manage_products %}<form method="post" action="{% url 'product-delete' p.pk %}" style="display:inline">{% csrf_token %}<button class="ghost" type="submit" onclick="return confirm('Delete {{ p.name|escapejs }}? It will become inactive.');">Delete</button></form>{% endif %}</td>
+</tr>
+{% empty %}<tr><td colspan="14" class="muted">No products found.</td></tr>{% endfor %}
+</table>
+</div>
+<p class="noprint">{% if page.has_previous %}<a href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a> {% endif %}Page {{ page.number }} of {{ page.paginator.num_pages }}{% if page.has_next %} <a href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}</p>
+{% if can_select_products %}
+<script>
+(function () {
+  "use strict";
+  var storageKey = "pos-product-selection", selected = new Set(), checks = Array.from(document.querySelectorAll(".product-select"));
+  var toolbar = document.getElementById("bulk-toolbar"), selectAll = document.getElementById("select-all-page");
+  var count = toolbar.querySelector("[data-selection-count]"), actionSelect = document.getElementById("bulk-action");
+  var dialog = document.getElementById("bulk-dialog"), feedback = document.getElementById("bulk-feedback");
+  var actionTitles = {
+    set_selling_price: ["Set selling price", "The same selling price will be applied to all selected products."],
+    set_buying_price: ["Set buying price", "The same buying price will be applied to all selected products."],
+    percentage_margin: ["Set gross profit margin", "Selling price = buying price ÷ (1 − margin). Products without a positive buying price cannot be included."],
+    fixed_margin: ["Set fixed profit per unit", "Selling price = buying price + the fixed profit amount."],
+    increase_selling_price: ["Increase selling price", "Increase each current selling price by a percentage or fixed amount."],
+    decrease_selling_price: ["Decrease selling price", "Decrease each current selling price by a percentage or fixed amount."],
+    stock: ["Update stock", "Stock changes are recorded as individual inventory movements. A failed product update cancels the entire operation."],
+    shelf: ["Assign or move shelf", "Shelf transfer history will be recorded for every product moved."],
+    activate: ["Activate products", "Selected inactive products will be activated."],
+    deactivate: ["Deactivate products", "Selected products will be deactivated without deleting sales or stock history."],
+    delete: ["Delete selected products", "Products are deactivated (not physically deleted), preserving sales and inventory history."]
+  };
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(storageKey) || "[]");
+    if (Array.isArray(saved)) saved.forEach(function (id) { if (/^\d+$/.test(String(id))) selected.add(String(id)); });
+  } catch (_error) {
+    selected = new Set();
+  }
+  function saveSelection() {
+    try { window.localStorage.setItem(storageKey, JSON.stringify(Array.from(selected))); } catch (_error) {}
+    count.textContent = String(selected.size);
+    checks.forEach(function (checkbox) { checkbox.checked = selected.has(checkbox.value); });
+    var checkedOnPage = checks.filter(function (checkbox) { return checkbox.checked; }).length;
+    selectAll.checked = checks.length > 0 && checkedOnPage === checks.length;
+    selectAll.indeterminate = checkedOnPage > 0 && checkedOnPage < checks.length;
+  }
+  checks.forEach(function (checkbox) {
+    checkbox.addEventListener("change", function () {
+      if (checkbox.checked) selected.add(checkbox.value); else selected.delete(checkbox.value);
+      saveSelection();
+    });
+  });
+  selectAll.addEventListener("change", function () {
+    checks.forEach(function (checkbox) {
+      checkbox.checked = selectAll.checked;
+      if (checkbox.checked) selected.add(checkbox.value); else selected.delete(checkbox.value);
+    });
+    saveSelection();
+  });
+  document.getElementById("clear-selection").addEventListener("click", function () {
+    selected.clear();
+    saveSelection();
+    feedback.textContent = "Selection cleared.";
+  });
+  function showFields(action) {
+    var priceAction = ["set_selling_price", "set_buying_price", "percentage_margin", "fixed_margin",
+      "increase_selling_price", "decrease_selling_price"].indexOf(action) !== -1;
+    var adjustment = action === "increase_selling_price" || action === "decrease_selling_price";
+    var stock = action === "stock", shelf = action === "shelf";
+    var value = document.getElementById("bulk-value"), valueLabel = document.getElementById("bulk-value-label");
+    var valueFieldLabel = action === "set_buying_price" ? "Buying price" :
+      action === "set_selling_price" ? "Selling price" :
+      action === "percentage_margin" ? "Gross profit margin (%)" :
+      action === "fixed_margin" ? "Profit per unit" :
+      stock ? "Quantity" : adjustment ? (document.getElementById("bulk-mode").value === "percent" ? "Percentage" : "Amount") : "Value";
+    valueLabel.textContent = valueFieldLabel;
+    value.step = action === "set_buying_price" ? "0.0001" : stock ? "1" : "0.01";
+    value.min = (stock && document.getElementById("bulk-stock-mode").value === "set" ||
+      action === "set_selling_price" || action === "set_buying_price") ? "0" : "0.01";
+    value.max = action === "percentage_margin" ? "99.99" : "";
+    value.hidden = !priceAction && !stock;
+    valueLabel.hidden = !priceAction && !stock;
+    document.getElementById("bulk-mode").hidden = !adjustment;
+    document.getElementById("bulk-mode-label").hidden = !adjustment;
+    document.getElementById("bulk-stock-mode").hidden = !stock;
+    document.getElementById("bulk-stock-mode-label").hidden = !stock;
+    document.getElementById("bulk-shelf").hidden = !shelf;
+    document.getElementById("bulk-shelf-label").hidden = !shelf;
+    document.getElementById("bulk-reason").hidden = !stock;
+    document.getElementById("bulk-reason-label").hidden = !stock;
+    var username = document.getElementById("bulk-approver-username");
+    if (username) {
+      username.hidden = !stock;
+      document.getElementById("bulk-approver-username-label").hidden = !stock;
+      document.getElementById("bulk-approver-secret").hidden = !stock;
+      document.getElementById("bulk-approver-secret-label").hidden = !stock;
+    }
+  }
+  document.getElementById("open-bulk-action").addEventListener("click", function () {
+    var action = actionSelect.value;
+    if (!action) { feedback.textContent = "Choose a bulk action first."; return; }
+    if (!selected.size) { feedback.textContent = "Select at least one product first."; return; }
+    var config = actionTitles[action];
+    document.getElementById("bulk-dialog-title").textContent = config[0];
+    document.getElementById("bulk-dialog-description").textContent = selected.size + " product(s) selected. " + config[1];
+    document.getElementById("bulk-value").value = "";
+    document.getElementById("bulk-reason").value = "";
+    showFields(action);
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else feedback.textContent = "This browser does not support the bulk action dialog.";
+  });
+  document.getElementById("bulk-mode").addEventListener("change", function () { showFields(actionSelect.value); });
+  document.getElementById("bulk-stock-mode").addEventListener("change", function () { showFields(actionSelect.value); });
+  document.getElementById("cancel-bulk-action").addEventListener("click", function () { dialog.close(); });
+  document.getElementById("apply-bulk-action").addEventListener("click", function () {
+    var action = actionSelect.value, payload = {action: action, product_ids: Array.from(selected)};
+    var value = document.getElementById("bulk-value");
+    if (!value.hidden) {
+      if (!value.value || !value.checkValidity()) { value.reportValidity(); return; }
+      payload.value = value.value;
+    }
+    if (action === "increase_selling_price" || action === "decrease_selling_price") {
+      payload.mode = document.getElementById("bulk-mode").value;
+    }
+    if (action === "stock") {
+      payload.mode = document.getElementById("bulk-stock-mode").value;
+      payload.reason = document.getElementById("bulk-reason").value;
+      var username = document.getElementById("bulk-approver-username");
+      if (username) {
+        payload.approver_username = username.value;
+        payload.approver_secret = document.getElementById("bulk-approver-secret").value;
+      }
+    }
+    if (action === "shelf") payload.shelf_id = document.getElementById("bulk-shelf").value;
+    var button = document.getElementById("apply-bulk-action");
+    button.disabled = true;
+    feedback.textContent = "Applying changes…";
+    fetch("/api/catalog/products/bulk/", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-CSRFToken": document.querySelector("#bulk-csrf [name=csrfmiddlewaretoken]").value},
+      body: JSON.stringify(payload)
+    }).then(function (response) {
+      return response.json().then(function (data) { if (!response.ok || !data.ok) throw new Error(data.error || "Bulk update failed."); return data; });
+    }).then(function (data) {
+      selected.clear();
+      saveSelection();
+      feedback.textContent = "Updated " + data.updated + " of " + data.products + " selected product(s).";
+      dialog.close();
+      window.setTimeout(function () { window.location.reload(); }, 500);
+    }).catch(function (error) {
+      feedback.textContent = error.message || "Bulk update failed.";
+    }).finally(function () { button.disabled = false; });
+  });
+  saveSelection();
+})();
+
+(function () {
+  "use strict";
+  var csrf = document.querySelector("#bulk-csrf [name=csrfmiddlewaretoken]");
+  document.querySelectorAll("[data-product-row]").forEach(function (row) {
+    var editor = row.querySelector(".product-price-editor"), display = row.querySelector(".product-price-display");
+    if (!editor) return;
+    var editButton = row.querySelector(".edit-price"), input = editor.querySelector("input");
+    var feedback = row.querySelector(".product-price-feedback");
+    editButton.addEventListener("click", function () {
+      editor.hidden = false;
+      editButton.hidden = true;
+      input.focus();
+      input.select();
+    });
+    row.querySelector(".cancel-price").addEventListener("click", function () {
+      input.value = display.textContent.trim();
+      editor.hidden = true;
+      editButton.hidden = false;
+      feedback.textContent = "";
+    });
+    row.querySelector(".save-price").addEventListener("click", function (event) {
+      if (!input.value || !input.checkValidity()) { input.reportValidity(); return; }
+      var button = event.currentTarget;
+      button.disabled = true;
+      feedback.textContent = "Saving…";
+      fetch(button.getAttribute("data-url"), {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": csrf.value},
+        body: JSON.stringify({selling_price: input.value})
+      }).then(function (response) {
+        return response.json().then(function (data) { if (!response.ok || !data.ok) throw new Error(data.error || "Price update failed."); return data; });
+      }).then(function (data) {
+        display.textContent = data.selling_price;
+        input.value = data.selling_price;
+        editor.hidden = true;
+        editButton.hidden = false;
+        feedback.textContent = "Saved.";
+      }).catch(function (error) {
+        feedback.textContent = error.message || "Price update failed.";
+      }).finally(function () { button.disabled = false; });
+    });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

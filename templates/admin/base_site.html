@@ -1,0 +1,15 @@
+<q> </q>{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'core/admin-theme.css' %}?v=20261209-2">
+{% endblock %}
+{% block extrahead %}{{ block.super }}
+<link rel="icon" href="{% static 'core/favicon.ico' %}?v=20261209-2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/icons/icon-32.png' %}?v=20261209-2">
+<link rel="apple-touch-icon" href="{% static 'core/apple-touch-icon.png' %}?v=20261209-2">
+<link rel="stylesheet" href="{% static 'core/posloader.css' %}?v=20261209-2">
+<script src="{% static 'core/posloader.js' %}?v=20261209-2"></script>
+<script src="{% static 'core/admin-nav.js' %}?v=20261204" defer></script>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("pos-theme")==="light"?"light":"dark")}catch(e){}</script>
+{% endblock %}
+{% block branding %}<a href="/admin/" aria-label="Administration home"><img src="{% static 'core/logo-mark.png' %}?v=20261209-2" alt="K8 Systems logo" style="height:34px;width:auto"></a>{% endblock %}

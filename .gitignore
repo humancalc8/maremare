@@ -1,0 +1,53 @@
+# Generated build and release artifacts
+/build/
+/dist/
+**/build/
+**/dist/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Secrets and runtime data
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.log
+media/
+uploads/
+staticfiles/
+backups/
+
+# Local backups and temporary data
+backup_*/
+*_backup*/
+backups/
+*.sqlite
+*.sqlite3
+*.db
+*.pem
+*.key
+*.p12
+*.pfx
+.DS_Store
+Thumbs.db
+
+# Temporary editor and backup files
+*.before*
+*.backup*
+*.bak
+*~
+~$*
+
+# Local test outputs and misplaced development files
+/html-files.txt
+/partial_sale_test_results.txt
+/test_results.txt
+/sales/templates/sales/fix_pos.py

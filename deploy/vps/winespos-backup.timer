@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the POS backup every night at 23:00 Nairobi time
+
+[Timer]
+OnCalendar=*-*-* 23:00:00 Africa/Nairobi
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opening Wi-Fi packages</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #121215;
+      color: #f4f4f6;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .pcl-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(18, 18, 21, 0.98);
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    /* Background Wi-Fi Signal Rain Layer */
+    .pcl-rain-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .pcl-rain-drop {
+      position: absolute;
+      top: -45px;
+      opacity: 0;
+      animation-name: pclWifiFall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+
+    .pcl-rain-drop svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Foreground Emblem & Status */
+    .pcl-foreground {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .pcl-stage {
+      position: relative;
+      width: 184px;
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pcl-ambient {
+      position: absolute;
+      width: 160px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(209, 178, 113, 0.16) 0%, rgba(201, 51, 63, 0.09) 45%, transparent 72%);
+      filter: blur(10px);
+      animation: pclGlow 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .pcl-svg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+    }
+
+    .pcl-gold-path {
+      fill: none;
+      stroke: #d1b271;
+      stroke-width: 10.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 230;
+      animation: pclTraceGold 2.2s cubic-bezier(0.37, 0, 0.23, 1) infinite;
+    }
+
+    .pcl-arrow {
+      fill: #d1b271;
+      transform-origin: 136px 66px;
+      animation: pclArrowDrive 2.2s cubic-bezier(0.37, 0, 0.23, 1) infinite;
+    }
+
+    .pcl-crimson-path {
+      fill: none;
+      stroke: #c9333f;
+      stroke-width: 10.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 220;
+      animation: pclTraceCrimson 2.2s cubic-bezier(0.37, 0, 0.23, 1) infinite;
+    }
+
+    .pcl-crest {
+      fill: #c9333f;
+      transform-origin: 102px 44px;
+      animation: pclCrestFloat 2.2s ease-in-out infinite;
+    }
+
+    .pcl-drop-red {
+      fill: #c9333f;
+      transform-origin: 90px 49px;
+      animation: pclDropRise 2.2s ease-in-out infinite 0.15s;
+    }
+
+    .pcl-drop-gold {
+      fill: #d1b271;
+      transform-origin: 118px 46px;
+      animation: pclDropRise 2.2s ease-in-out infinite 0.35s;
+    }
+
+    .pcl-brand {
+      margin-top: 12px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      color: #f4f4f6;
+      text-transform: uppercase;
+    }
+
+    .pcl-brand span {
+      color: #d1b271;
+      font-weight: 600;
+    }
+
+    .pcl-tagline {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #f4f4f6;
+      opacity: 0.75;
+      letter-spacing: 0.02em;
+    }
+
+    .pcl-rule {
+      margin-top: 18px;
+      width: 148px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .pcl-rule-bar {
+      width: 48%;
+      height: 100%;
+      background: linear-gradient(90deg, #c9333f, #d1b271);
+      animation: pclBarSweep 1.4s ease-in-out infinite;
+    }
+
+    .pcl-fallback-btn {
+      margin-top: 18px;
+      background: #c9333f;
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    @keyframes pclWifiFall {
+      0% {
+        transform: translateY(-40px);
+        opacity: 0;
+      }
+      12% {
+        opacity: var(--drop-opacity, 0.16);
+      }
+      85% {
+        opacity: var(--drop-opacity, 0.16);
+      }
+      100% {
+        transform: translateY(108vh);
+        opacity: 0;
+      }
+    }
+
+    @keyframes pclGlow {
+      0%, 100% { transform: scale(0.95); opacity: 0.7; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    @keyframes pclTraceGold {
+      0% { stroke-dashoffset: 230; opacity: 0.45; }
+      45%, 80% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: -230; opacity: 0.45; }
+    }
+
+    @keyframes pclTraceCrimson {
+      0% { stroke-dashoffset: -220; opacity: 0.5; }
+      45%, 80% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: 220; opacity: 0.5; }
+    }
+
+    @keyframes pclArrowDrive {
+      0%, 22% { transform: translate(-4px, 3px) scale(0.94); opacity: 0.75; }
+      55%, 85% { transform: translate(2px, -2px) scale(1.04); opacity: 1; }
+      100% { transform: translate(-4px, 3px) scale(0.94); opacity: 0.75; }
+    }
+
+    @keyframes pclCrestFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-3px) scale(1.03); }
+    }
+
+    @keyframes pclDropRise {
+      0%, 100% { transform: translateY(2px) scale(0.9); opacity: 0.7; }
+      50% { transform: translateY(-4px) scale(1.08); opacity: 1; }
+    }
+
+    @keyframes pclBarSweep {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(310%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="pcl-overlay" role="status" aria-live="polite">
+    <div class="pcl-rain-layer" id="wifiRainLayer" aria-hidden="true"></div>
+
+    <div class="pcl-foreground">
+      <div class="pcl-stage">
+        <div class="pcl-ambient" aria-hidden="true"></div>
+        <svg class="pcl-svg" viewBox="0 0 184 132" xmlns="http://www.w3.org/2000/svg">
+          <path class="pcl-gold-path" d="
+            M 48 81
+            C 48 65, 68 65, 82 81
+            C 96 97, 114 97, 134 72
+          " />
+          <polygon class="pcl-arrow" points="122,60 149,56 144,83" />
+          <path class="pcl-crimson-path" d="
+            M 78 76
+            C 62 96, 44 96, 44 80
+            C 44 64, 64 62, 82 72
+            C 96 79, 106 67, 104 46
+          " />
+          <path class="pcl-crest" d="
+            M 103 64
+            C 114 54, 114 34, 102 26
+            C 95 22, 89 27, 92 34
+            C 96 42, 101 52, 103 64 Z
+          " />
+          <path class="pcl-drop-red" d="
+            M 94 56
+            C 95 48, 91 41, 86 42
+            C 82 43, 83 49, 88 52
+            C 91 54, 93 55, 94 56 Z
+          " />
+          <path class="pcl-drop-gold" d="
+            M 115 55
+            C 122 51, 125 41, 120 37
+            C 116 34, 113 38, 114 44
+            C 115 49, 115 52, 115 55 Z
+          " />
+        </svg>
+      </div>
+
+      <div class="pcl-brand">Nabiswa <span>Logic</span></div>
+      <div class="pcl-tagline">Opening your internet provider's Wi-Fi packages...</div>
+       <div class="pcl-tagline">Not displaying reach us 07 8010 8074</div>
+
+      <div class="pcl-rule" aria-hidden="true">
+        <div class="pcl-rule-bar"></div>
+      </div>
+
+      <form id="portal" action="https://logic.ispkenya.online/" method="get">
+        <input type="hidden" name="mac" value="$(mac)">
+        <input type="hidden" name="link" value="$(link-login-only)">
+        <noscript><button type="submit" class="pcl-fallback-btn">Continue</button></noscript>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var rainLayer = document.getElementById("wifiRainLayer");
+      if (rainLayer) {
+        var count = 24;
+        for (var i = 0; i < count; i++) {
+          var drop = document.createElement("div");
+          drop.className = "pcl-rain-drop";
+
+          var laneWidth = 100 / count;
+          var leftPos = i * laneWidth + Math.random() * (laneWidth * 0.7);
+          var size = 16 + Math.floor(Math.random() * 14);
+          var duration = (4.2 + Math.random() * 3.8).toFixed(2);
+          var delay = (-Math.random() * 7).toFixed(2);
+          var opacity = (0.09 + Math.random() * 0.13).toFixed(2);
+          var color = i % 3 === 0 ? "#c9333f" : "#d1b271";
+
+          drop.style.left = leftPos + "%";
+          drop.style.width = size + "px";
+          drop.style.height = size + "px";
+          drop.style.animationDuration = duration + "s";
+          drop.style.animationDelay = delay + "s";
+          drop.style.setProperty("--drop-opacity", opacity);
+
+          drop.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M2 8.82a15 15 0 0 1 20 0" />' +
+              '<path d="M5 12.86a10 10 0 0 1 14 0" />' +
+              '<path d="M8.5 16.42a5 5 0 0 1 7 0" />' +
+              '<circle cx="12" cy="20" r="1" fill="' + color + '" />' +
+            '</svg>';
+
+          rainLayer.appendChild(drop);
+        }
+      }
+
+      // Brief delay so the user sees the animated emblem before redirect submission
+      setTimeout(function () {
+        var form = document.getElementById("portal");
+        if (form) {
+          form.submit();
+        }
+      }, 900);
+    })();
+  </script>
+</body>
+</html>

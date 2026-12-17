@@ -1,0 +1,753 @@
+
+{% extends "core/base.html" %}
+{% block title %}{{ session.name }}{% endblock %}
+
+{% block content %}
+<style>
+.stocktake-page {
+    --st-ink: #17243a;
+    --st-blue: #174ea6;
+    --st-red: #d71920;
+    --st-border: #e3e8ef;
+    --st-muted: #64748b;
+    --st-soft: #f5f7fa;
+}
+
+.stocktake-page .page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.stocktake-page .page-head h1 {
+    margin: 0 0 6px;
+    color: var(--st-ink);
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 750;
+    letter-spacing: -.5px;
+}
+
+.stocktake-page .sub,
+.stocktake-page .muted {
+    color: var(--st-muted);
+}
+
+.stocktake-page .sub {
+    margin: 0;
+    font-size: 13px;
+}
+
+.stocktake-page .back-link {
+    color: var(--st-blue);
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.stocktake-page .back-link:hover {
+    text-decoration: underline;
+}
+
+.stocktake-page .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.stocktake-page .stat-card {
+    padding: 17px;
+    border: 1px solid var(--st-border);
+    border-radius: 13px;
+    background: #fff;
+    min-width: 0;
+}
+
+.stocktake-page .stat-label {
+    color: var(--st-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.stocktake-page .stat-value {
+    display: block;
+    margin-top: 7px;
+    color: var(--st-ink);
+    font-size: 27px;
+    font-weight: 750;
+    line-height: 1.1;
+}
+
+.stocktake-page .toolbar {
+    display: flex;
+    align-items: end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.stocktake-page .toolbar > div {
+    flex: 1;
+    min-width: 180px;
+}
+
+.stocktake-page label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--st-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.stocktake-page input[type="text"],
+.stocktake-page input[type="number"],
+.stocktake-page input[type="search"],
+.stocktake-page input[type="file"] {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 1px solid var(--st-border);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--st-ink);
+    font: inherit;
+    font-size: 13px;
+}
+
+.stocktake-page input:focus {
+    outline: 2px solid rgba(23, 78, 166, .15);
+    border-color: var(--st-blue);
+}
+
+.stocktake-page .quick-count {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.stocktake-page .quick-count > div {
+    flex: 1;
+    min-width: 190px;
+}
+
+.stocktake-page .quick-count small {
+    display: block;
+    margin-top: 5px;
+    color: var(--st-muted);
+    font-size: 11px;
+}
+
+.stocktake-page .section-card {
+    padding: 18px;
+    border: 1px solid var(--st-border);
+    border-radius: 14px;
+    background: #fff;
+    margin-bottom: 15px;
+}
+
+.stocktake-page .section-heading {
+    margin: 0 0 6px;
+    color: var(--st-ink);
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.stocktake-page .section-description {
+    margin: 0 0 14px;
+    color: var(--st-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.stocktake-page .approval-card {
+    border-left: 4px solid var(--st-red);
+}
+
+.stocktake-page .approval-card p {
+    color: var(--st-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.stocktake-page .stocktake-item {
+    display: grid;
+    gap: 14px;
+    padding: 19px 0;
+    border-bottom: 1px solid var(--st-border);
+}
+
+.stocktake-page .stocktake-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.stocktake-page .stocktake-product {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+}
+
+.stocktake-page .product-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 76px;
+    width: 76px;
+    height: 76px;
+    overflow: hidden;
+    border: 1px solid var(--st-border);
+    border-radius: 11px;
+    background: var(--st-soft);
+}
+
+.stocktake-page .product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.stocktake-page .product-placeholder {
+    color: #94a3b8;
+    font-size: 11px;
+    text-align: center;
+}
+
+.stocktake-page .product-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.stocktake-page .product-name {
+    color: var(--st-ink);
+    font-size: 14px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.stocktake-page .product-meta {
+    margin-top: 4px;
+    color: var(--st-muted);
+    font-size: 12px;
+}
+
+.stocktake-page .product-status {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 8px;
+    padding: 4px 8px;
+    border: 1px solid var(--st-border);
+    border-radius: 20px;
+    background: var(--st-soft);
+    color: #475569;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.stocktake-page .product-detail {
+    margin-top: 7px;
+    color: var(--st-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.stocktake-page .warning {
+    display: inline-block;
+    margin-top: 7px;
+    color: #b45309;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.stocktake-page .stocktake-form {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.3fr) auto auto;
+    align-items: end;
+    gap: 10px;
+    padding: 13px;
+    border: 1px solid var(--st-border);
+    border-radius: 11px;
+    background: #f8fafc;
+}
+
+.stocktake-page .stocktake-form > div {
+    min-width: 0;
+}
+
+.stocktake-page .stocktake-form input[type="file"] {
+    font-size: 11px;
+}
+
+.stocktake-page button {
+    min-height: 40px;
+    padding: 9px 14px;
+    border: 1px solid var(--st-blue);
+    border-radius: 9px;
+    background: var(--st-blue);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.stocktake-page button:hover {
+    filter: brightness(.94);
+}
+
+.stocktake-page button:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.stocktake-page button.secondary {
+    border-color: var(--st-border);
+    background: #fff;
+    color: var(--st-ink);
+}
+
+.stocktake-page button.danger {
+    border-color: var(--st-red);
+    background: var(--st-red);
+    color: #fff;
+}
+
+.stocktake-page .ai-result {
+    grid-column: 1 / -1;
+    min-height: 18px;
+    color: var(--st-blue);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.stocktake-page .inline-form {
+    display: flex;
+    align-items: end;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+
+.stocktake-page .inline-form > div {
+    flex: 1;
+    min-width: 180px;
+}
+
+.stocktake-page .empty-state {
+    padding: 28px 12px;
+    color: var(--st-muted);
+    text-align: center;
+    font-size: 13px;
+}
+
+@media (max-width: 850px) {
+    .stocktake-page .stocktake-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stocktake-page .stocktake-form button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .stocktake-page .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .stocktake-page .stat-card {
+        padding: 13px;
+    }
+
+    .stocktake-page .stat-value {
+        font-size: 23px;
+    }
+
+    .stocktake-page .section-card {
+        padding: 13px;
+    }
+
+    .stocktake-page .stocktake-form {
+        grid-template-columns: 1fr;
+    }
+
+    .stocktake-page .stocktake-product {
+        gap: 10px;
+    }
+
+    .stocktake-page .product-image {
+        flex-basis: 62px;
+        width: 62px;
+        height: 62px;
+    }
+
+    .stocktake-page .inline-form {
+        display: grid;
+    }
+
+    .stocktake-page .inline-form button {
+        width: 100%;
+    }
+}
+</style>
+
+<div class="stocktake-page">
+
+    <div class="page-head">
+        <div>
+            <h1>{{ session.name }}</h1>
+            <p class="sub">
+                Status: {{ session.get_status_display }}
+                · Started {{ session.started_at|date:"d M Y H:i" }}
+            </p>
+        </div>
+        <a class="back-link" href="{% url 'stocktake-overview' %}">
+            All stocktakes
+        </a>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Products</div>
+            <strong class="stat-value">{{ total }}</strong>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Counted</div>
+            <strong class="stat-value">{{ completed }}</strong>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Remaining</div>
+            <strong class="stat-value">{{ remaining }}</strong>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Recounts needed</div>
+            <strong class="stat-value">{{ recounts }}</strong>
+        </div>
+    </div>
+
+    <form method="get" class="section-card toolbar">
+        <div>
+            <label for="stocktake-search">Search products</label>
+            <input
+                id="stocktake-search"
+                type="search"
+                name="q"
+                value="{{ q }}"
+                placeholder="Search by product name or code"
+            >
+        </div>
+        <button type="submit">Search</button>
+    </form>
+
+    {% if session.status == "COUNTING" %}
+    <form method="post" class="section-card quick-count">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="quick_count">
+
+        <div>
+            <label for="quick-count-input">Quick count by product code</label>
+            <input
+                id="quick-count-input"
+                name="quick_count"
+                placeholder="Example: 12*PLA"
+                autocomplete="off"
+                required
+            >
+            <small>Enter quantity, an asterisk, then the product's three-letter code.</small>
+        </div>
+
+        <button type="submit">Save count</button>
+    </form>
+    {% endif %}
+
+    {% if can_manage and session.status == "REVIEW" %}
+    <form method="post" class="section-card approval-card">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="approve">
+
+        <h2 class="section-heading">Review and approve stocktake</h2>
+        <p>
+            Approval posts the physical-count differences as audited stock
+            adjustments. Check the discrepancies below before approving.
+        </p>
+
+        <button
+            type="submit"
+            class="danger"
+            onclick="return confirm('Approve this stocktake and post all stock adjustments?')"
+        >
+            Approve stocktake and update inventory
+        </button>
+    </form>
+    {% endif %}
+
+    <div class="section-card">
+        <h2 class="section-heading">Products to count</h2>
+        <p class="section-description">
+            Count only the physical items you can see. Do not use the system
+            quantity as your count. Photograph one product at a time for AI
+            assistance. AI estimates are suggestions and must be checked
+            before submitting.
+        </p>
+
+        {% for c in counts %}
+        <article class="stocktake-item">
+
+            <div class="stocktake-product">
+                <div class="product-image">
+                    {% if c.product.image %}
+                        <img
+                            src="{{ c.product.image.url }}"
+                            alt="{{ c.product.name }}"
+                        >
+                    {% else %}
+                        <span class="product-placeholder">No image</span>
+                    {% endif %}
+                </div>
+
+                <div class="product-info">
+                    <div class="product-name">{{ c.product.name }}</div>
+
+                    <div class="product-meta">
+                        {{ c.product.sku }} · {{ c.product.base_unit }}
+                    </div>
+
+                    {% if c.counted_at %}
+                        <span class="product-status">
+                            Counted {{ c.counted_at|date:"d M H:i" }}
+                            by {{ c.counted_by }}
+                        </span>
+                    {% else %}
+                        <span class="product-status">Awaiting count</span>
+                    {% endif %}
+
+                    {% if c.recounted_at %}
+                    <div class="product-detail">
+                        Recount: {{ c.recount_qty }}
+                        by {{ c.recounted_by }}
+                        at {{ c.recounted_at|date:"d M H:i" }}
+                    </div>
+                    {% endif %}
+
+                    {% if can_manage and c.counted_at %}
+                    <div class="product-detail">
+                        {% if c.recounted_at %}
+                            Expected at recount
+                        {% else %}
+                            Expected at count
+                        {% endif %}:
+                        {{ c.expected_at_count }}
+                        · Physical: {{ c.counted_qty }}
+                        · Difference: {{ c.variance }}
+                    </div>
+                    {% endif %}
+
+                    {% if c.ai_estimate != None %}
+                    <div class="product-detail">
+                        AI estimate: {{ c.ai_estimate }}
+                        · Confirmed: {{ c.ai_confirmed|yesno:"Yes,No" }}
+                    </div>
+                    {% endif %}
+
+                    {% if c.recount_required %}
+                        <span class="warning">Recount requested</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if session.status == "COUNTING" %}
+                {% if not c.counted_at or c.recount_required %}
+                <form
+                    method="post"
+                    enctype="multipart/form-data"
+                    action="{% url 'stocktake-submit-count' session.pk c.pk %}"
+                    class="stocktake-form"
+                >
+                    {% csrf_token %}
+
+                    <div>
+                        <label for="quantity-{{ c.pk }}">Physical quantity</label>
+                        <input
+                            type="number"
+                            id="quantity-{{ c.pk }}"
+                            name="quantity"
+                            min="0"
+                            step="1"
+                            required
+                            value="{% if c.recount_required %}{{ c.counted_qty }}{% endif %}"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="photo-{{ c.pk }}">Product photo evidence</label>
+                        <input
+                            type="file"
+                            name="photo"
+                            accept="image/*"
+                            capture="environment"
+                            id="photo-{{ c.pk }}"
+                        >
+                    </div>
+
+                    <input
+                        type="hidden"
+                        name="ai_estimate"
+                        id="estimate-{{ c.pk }}"
+                        value=""
+                    >
+
+                    <div>
+                        <label for="ai-photos-{{ c.pk }}">AI counting photos (up to 4)</label>
+                        <input type="file" id="ai-photos-{{ c.pk }}" accept="image/jpeg,image/png,image/webp" capture="environment" multiple>
+                        <small>Select several angles if needed. AI estimates remain suggestions; confirm the physical count.</small>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="secondary ai-count"
+                        data-count="{{ c.pk }}"
+                        data-ai-url="{% url 'stocktake-ai-count' session.pk c.pk %}"
+                    >
+                        Count with AI
+                    </button>
+
+                    <button type="submit">
+                        Confirm count
+                    </button>
+
+                    <span
+                        class="ai-result"
+                        id="ai-result-{{ c.pk }}"
+                        aria-live="polite"
+                    ></span>
+                </form>
+                {% endif %}
+            {% endif %}
+
+            {% if can_manage and c.counted_at and session.status != "APPROVED" %}
+            <form method="post" class="inline-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="recount">
+                <input type="hidden" name="count_id" value="{{ c.pk }}">
+
+                <div>
+                    <label for="recount-reason-{{ c.pk }}">Recount reason</label>
+                    <input
+                        type="text"
+                        id="recount-reason-{{ c.pk }}"
+                        name="reason"
+                        placeholder="Explain why this product needs recounting"
+                    >
+                </div>
+
+                <button type="submit" class="secondary">
+                    Request recount
+                </button>
+            </form>
+            {% endif %}
+
+        </article>
+        {% empty %}
+        <div class="empty-state">
+            No products match this search.
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    function getCsrfToken() {
+        var match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : "";
+    }
+
+    document.querySelectorAll(".ai-count").forEach(function (button) {
+        button.addEventListener("click", async function () {
+            var id = button.dataset.count;
+            var photoInput = document.getElementById("photo-" + id);
+            var aiPhotoInput = document.getElementById("ai-photos-" + id);
+            var result = document.getElementById("ai-result-" + id);
+            var estimate = document.getElementById("estimate-" + id);
+
+            var files = aiPhotoInput && aiPhotoInput.files && aiPhotoInput.files.length
+                ? Array.from(aiPhotoInput.files)
+                : (photoInput && photoInput.files && photoInput.files[0] ? [photoInput.files[0]] : []);
+            if (!files.length) {
+                result.textContent = "Take or select at least one product photo first.";
+                return;
+            }
+            if (files.length > 4) {
+                result.textContent = "Select no more than four photos for one AI count.";
+                return;
+            }
+            if (files.some(function(file){return !["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5*1024*1024;})) {
+                result.textContent = "Each photo must be a JPG, PNG or WEBP file no larger than 5 MB.";
+                return;
+            }
+
+            if (!button.dataset.aiUrl) {
+                result.textContent = "AI counting URL is missing. Refresh the page.";
+                return;
+            }
+
+            var form = new FormData();
+            files.forEach(function(file){ form.append("photos", file); });
+
+            button.disabled = true;
+            result.textContent = "AI is counting the visible items. Please wait...";
+
+            try {
+                var response = await fetch(button.dataset.aiUrl, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": getCsrfToken()
+                    },
+                    body: form,
+                    credentials: "same-origin"
+                });
+
+                var data = await response.json();
+
+                if (!response.ok || !data.ok) {
+                    throw new Error(data.error || "AI counting failed.");
+                }
+
+                if (data.estimate === undefined || data.estimate === null) {
+                    throw new Error("The AI did not return a valid quantity.");
+                }
+
+                estimate.value = data.estimate;
+
+                var quantityInput = button
+                    .closest("form")
+                    .querySelector('[name="quantity"]');
+
+                if (quantityInput) {
+                    quantityInput.value = data.estimate;
+                }
+
+                result.textContent =
+                    "AI suggestion from " + files.length + " photo(s): " + data.estimate +
+                    " items (" + (data.confidence || "unavailable") +
+                    " confidence). " +
+                    (data.note || "") +
+                    " Check the physical items and quantity, then click Confirm count.";
+
+            } catch (error) {
+                result.textContent = error.message || "Unable to complete AI counting.";
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

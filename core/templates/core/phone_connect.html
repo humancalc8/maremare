@@ -1,0 +1,348 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#17243a">
+<title>Connect Phone | Mare Mare POS</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#17243a;background:#f1f3f6}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px}
+.wrap{max-width:480px;margin:25px auto}
+.brand{font-size:13px;font-weight:800;letter-spacing:2px;color:#a51e1f;margin-bottom:22px}
+.panel{background:#fff;border:1px solid #e0e4e9;border-radius:18px;padding:23px;box-shadow:0 12px 35px #17243a12}
+h1{font-size:25px;margin:0 0 9px}
+h2{font-size:19px;margin:0 0 10px}
+p{color:#667284;line-height:1.55;font-size:14px}
+input{width:100%;height:48px;border:1px solid #d8dee7;border-radius:10px;padding:0 13px;font-size:16px;margin:8px 0 13px}
+button{width:100%;min-height:48px;border:0;border-radius:10px;background:#a51e1f;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px}
+button.secondary{background:#17243a}
+button:disabled{opacity:.5;cursor:not-allowed}
+.mode{padding:18px;border:1px solid #e0e4e9;border-radius:13px;margin-top:13px}
+.mode button{margin-top:13px}
+.hidden{display:none!important}
+.status{padding:12px;border-radius:10px;background:#eef2f6;color:#344256;font-size:14px;line-height:1.5;margin-top:14px;overflow-wrap:anywhere}
+.status.error{background:#fff0ef;color:#a51e1f}
+.status.success{background:#eaf7ef;color:#17663a}
+#camera{width:100%;display:block;background:#111;border-radius:12px;margin-top:15px;max-height:380px;object-fit:cover}
+.scan-result{font-size:15px;font-weight:700;margin-top:14px;min-height:25px}
+.small{font-size:12px;color:#8792a1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">MARE MARE · POS</div>
+
+  <section class="panel" id="pair-panel">
+    <h1>Connect your phone</h1>
+    <p>Pair this phone securely with your Mare Mare POS system.</p>
+
+    <label for="device-name"><strong>Phone name</strong></label>
+    <input id="device-name" maxlength="120" placeholder="e.g. Shop Scanner 1">
+
+    <div id="pair-code-display" class="status">
+      {% if pairing_code %}
+        Pairing code detected: <strong>{{ pairing_code }}</strong>
+      {% else %}
+        No pairing code detected. Open this page using the QR code generated on your POS computer.
+      {% endif %}
+    </div>
+
+    <button id="pair-button" type="button">Connect phone</button>
+    <div id="pair-status" class="status hidden" role="status"></div>
+  </section>
+
+  <section class="panel hidden" id="mode-panel">
+    <h1>Phone connected</h1>
+    <p>Your phone is paired. Choose how you want to use it.</p>
+
+    <div class="mode">
+      <h2>Use as Scanner</h2>
+      <p>Scan product barcodes using your phone camera. Products are added directly to the assigned active cashier till.</p>
+      <button type="button" id="scanner-mode-button">Open barcode scanner</button>
+    </div>
+
+    <div class="mode">
+      <h2>Use as Secondary System</h2>
+      <p>Companion-device functionality will be connected in the next implementation stage.</p>
+      <button type="button" class="secondary" id="secondary-mode-button">Secondary System</button>
+    </div>
+
+    <button type="button" class="secondary" id="disconnect-button">Disconnect this phone</button>
+  </section>
+
+  <section class="panel hidden" id="scanner-panel">
+    <h1>Barcode scanner</h1>
+    <p>Point your camera at a product barcode. A successful scan is sent to the assigned cashier till.</p>
+
+    <video id="camera" autoplay playsinline muted></video>
+    <div class="scan-result" id="scan-result">Camera not started.</div>
+    <div id="scan-status" class="status" role="status">Waiting to start camera.</div>
+
+    <button type="button" id="start-camera">Start camera</button>
+    <button type="button" class="secondary" id="stop-camera">Stop camera</button>
+    <button type="button" class="secondary" id="back-to-modes">Back to modes</button>
+  </section>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const pairingCode = "{{ pairing_code|escapejs }}";
+  const pairUrl = "/api/receipt-agent/pair/";
+  const scanUrl = "/api/phone-scanner/scan/";
+
+  const pairPanel = document.getElementById("pair-panel");
+  const modePanel = document.getElementById("mode-panel");
+  const scannerPanel = document.getElementById("scanner-panel");
+
+  const pairButton = document.getElementById("pair-button");
+  const pairStatus = document.getElementById("pair-status");
+  const scanStatus = document.getElementById("scan-status");
+  const scanResult = document.getElementById("scan-result");
+  const video = document.getElementById("camera");
+
+  let deviceToken = localStorage.getItem("mare_phone_device_token") || "";
+  let detector = null;
+  let cameraStream = null;
+  let scanning = false;
+  let lastBarcode = "";
+  let lastScanTime = 0;
+
+  function showStatus(element, message, type) {
+    element.textContent = message;
+    element.className = "status" + (type ? " " + type : "");
+    element.classList.remove("hidden");
+  }
+
+  function showPanel(panel) {
+    [pairPanel, modePanel, scannerPanel].forEach(item =>
+      item.classList.add("hidden")
+    );
+    panel.classList.remove("hidden");
+  }
+
+  function authorizationHeaders() {
+    return {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + deviceToken
+    };
+  }
+
+  if (deviceToken) {
+    showPanel(modePanel);
+  }
+
+  pairButton.addEventListener("click", async () => {
+    const name = document.getElementById("device-name").value.trim();
+
+    if (!pairingCode) {
+      showStatus(pairStatus, "Open this page using a valid pairing link generated by the manager.", "error");
+      return;
+    }
+
+    if (!name) {
+      showStatus(pairStatus, "Enter a name for this phone.", "error");
+      return;
+    }
+
+    if (!window.isSecureContext) {
+      showStatus(pairStatus, "A secure HTTPS connection is required.", "error");
+      return;
+    }
+
+    pairButton.disabled = true;
+    pairButton.textContent = "Connecting...";
+
+    try {
+      const response = await fetch(pairUrl, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          pairing_code: pairingCode,
+          name: name,
+          printer_type: "OFFICE",
+          printer_name: "",
+          scanner_mode: "CAMERA_ONLY",
+          printers: []
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.ok || !result.token) {
+        throw new Error(result.error || "Phone pairing failed.");
+      }
+
+      deviceToken = result.token;
+      localStorage.setItem("mare_phone_device_token", deviceToken);
+      localStorage.setItem("mare_phone_device_name", name);
+
+      showPanel(modePanel);
+    } catch (error) {
+      showStatus(pairStatus, error.message || "Connection failed.", "error");
+    } finally {
+      pairButton.disabled = false;
+      pairButton.textContent = "Connect phone";
+    }
+  });
+
+  document.getElementById("scanner-mode-button").addEventListener("click", () => {
+    showPanel(scannerPanel);
+    startCamera();
+  });
+
+  document.getElementById("secondary-mode-button").addEventListener("click", () => {
+    alert("Secondary System mode will be activated in the next implementation stage.");
+  });
+
+  document.getElementById("disconnect-button").addEventListener("click", () => {
+    stopCamera();
+    localStorage.removeItem("mare_phone_device_token");
+    localStorage.removeItem("mare_phone_device_name");
+    deviceToken = "";
+    showPanel(pairPanel);
+    showStatus(pairStatus, "Phone disconnected. Generate a new pairing code to reconnect.", "");
+  });
+
+  async function startCamera() {
+    if (!deviceToken) {
+      showPanel(pairPanel);
+      return;
+    }
+
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      showStatus(scanStatus, "Camera access requires HTTPS and a supported browser.", "error");
+      return;
+    }
+
+    if (!("BarcodeDetector" in window)) {
+      showStatus(scanStatus, "This browser does not support built-in barcode detection. Use a recent version of Chrome on Android.", "error");
+      return;
+    }
+
+    try {
+      const formats = await BarcodeDetector.getSupportedFormats();
+      const preferred = [
+        "ean_13", "ean_8", "upc_a", "upc_e",
+        "code_128", "code_39", "itf", "codabar"
+      ];
+      const supported = preferred.filter(format => formats.includes(format));
+
+      if (!supported.length) {
+        throw new Error("No supported product barcode formats were found.");
+      }
+
+      detector = new BarcodeDetector({formats: supported});
+
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: {ideal: "environment"},
+          width: {ideal: 1280},
+          height: {ideal: 720}
+        }
+      });
+
+      video.srcObject = cameraStream;
+      await video.play();
+
+      scanning = true;
+      scanResult.textContent = "Camera ready. Point at a barcode.";
+      showStatus(scanStatus, "Scanner connected. Waiting for a barcode.", "success");
+
+      scanFrame();
+    } catch (error) {
+      showStatus(scanStatus, error.message || "Could not start the camera.", "error");
+    }
+  }
+
+  async function scanFrame() {
+    if (!scanning || !detector || video.readyState < 2) {
+      if (scanning) requestAnimationFrame(scanFrame);
+      return;
+    }
+
+    try {
+      const codes = await detector.detect(video);
+
+      if (codes.length) {
+        const barcode = codes[0].rawValue;
+        const now = Date.now();
+
+        if (barcode && (barcode !== lastBarcode || now - lastScanTime > 1800)) {
+          lastBarcode = barcode;
+          lastScanTime = now;
+          await sendBarcode(barcode);
+        }
+      }
+    } catch (error) {
+      showStatus(scanStatus, "Barcode detection error. Adjust the camera and try again.", "error");
+    }
+
+    if (scanning) requestAnimationFrame(scanFrame);
+  }
+
+  async function sendBarcode(barcode) {
+    scanResult.textContent = "Scanned: " + barcode;
+    showStatus(scanStatus, "Checking barcode...", "");
+
+    try {
+      const response = await fetch(scanUrl, {
+        method: "POST",
+        headers: authorizationHeaders(),
+        body: JSON.stringify({barcode: barcode})
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.ok) {
+        showStatus(scanStatus, result.error || "Product could not be added.", "error");
+        scanResult.textContent = "Not added: " + barcode;
+        return;
+      }
+
+      const item = result.item || {};
+      scanResult.textContent = item.name || barcode;
+      showStatus(
+        scanStatus,
+        (result.message || "Product added.") +
+        " Quantity: " + (item.quantity || "1") +
+        ". Cart total: " + (result.cart_total || "—"),
+        "success"
+      );
+    } catch (error) {
+      showStatus(scanStatus, "Connection lost. Check the phone's internet connection and try again.", "error");
+    }
+  }
+
+  function stopCamera() {
+    scanning = false;
+
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+    }
+
+    video.srcObject = null;
+    scanResult.textContent = "Camera stopped.";
+  }
+
+  document.getElementById("start-camera").addEventListener("click", startCamera);
+
+  document.getElementById("stop-camera").addEventListener("click", stopCamera);
+
+  document.getElementById("back-to-modes").addEventListener("click", () => {
+    stopCamera();
+    showPanel(modePanel);
+  });
+
+  window.addEventListener("pagehide", stopCamera);
+})();
+</script>
+</body>
+</html>

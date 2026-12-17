@@ -1,0 +1,28 @@
+{% extends "core/base.html" %}{% block title %}{{ product.name }} stock{% endblock %}
+{% block content %}
+<div class="catalog-detail-page">
+  <section class="catalog-detail-overview" aria-label="Stock summary">
+    <div class="catalog-detail-title"><p class="catalog-detail-kicker">Stock history</p><h1>{{ product.name }}</h1><p>Review recorded changes to this product's inventory.</p></div>
+    <dl class="catalog-detail-summary"><div><dt>Current stock</dt><dd><strong>{{ stock_text }}</strong></dd></div></dl>
+  </section>
+  <nav class="catalog-detail-actions noprint" aria-label="Product actions">
+    <a class="btn ghost" data-back href="/manage/stock/">Back to stock</a>
+    <a class="btn ghost" href="{% url 'product-detail' product.pk %}">Product details</a>
+    <a class="btn ghost" href="{% url 'bottle-stock' product.pk %}">Bottles</a>
+    {% if "stock.adjust" in perms %}<a class="btn" href="{% url 'stock-adjust' product.pk %}">Adjust stock</a>{% endif %}
+  </nav>
+  <section class="catalog-detail-section">
+    <div class="catalog-detail-section-head"><div><h2>Stock movements</h2><p>Most recent inventory events for this product.</p></div></div>
+    <div class="catalog-detail-table-wrap">
+      <table><tr><th>When</th><th>Type</th><th class="num">Qty</th><th class="num">Balance</th>{% if show_cost %}<th class="num">Cost</th>{% endif %}<th>By</th><th>Approved by</th><th>Reference / reason</th></tr>
+      {% for m in page %}<tr><td>{{ m.created_at|date:"d M Y H:i" }}</td><td>{{ m.get_movement_type_display }}</td><td class="num">{{ m.quantity }}</td><td class="num">{{ m.balance_after }}</td>{% if show_cost %}<td class="num">{{ m.total_cost|default_if_none:"" }}</td>{% endif %}<td>{{ m.user.display_name }}</td><td>{{ m.approved_by.display_name|default:"" }}</td><td>{{ m.reference }} {{ m.reason }}</td></tr>
+      {% empty %}<tr><td colspan="{% if show_cost %}8{% else %}7{% endif %}" class="muted">No movements yet.</td></tr>{% endfor %}</table>
+    </div>
+    <nav class="catalog-detail-pagination noprint" aria-label="Stock history pages">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  </section>
+</div>
+{% endblock %}

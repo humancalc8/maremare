@@ -1,0 +1,48 @@
+{% extends "core/base.html" %}{% block title %}Backups{% endblock %}
+{% block content %}
+<style>
+/* Wine Cannon page styles (use the --k8-* variables from base.html, so light and dark both work) */
+.wc{color:var(--k8-text);font-family:var(--k8-sans)}
+.wc h1{margin:0 0 18px;font:700 28px/1.15 var(--k8-serif)}
+.wc h1::after{content:"";display:block;width:56px;height:3px;margin-top:10px;border-radius:2px;background:#a51e1f}
+.wc h2{margin:28px 0 12px;font:700 19px var(--k8-serif)}
+.wc code{padding:2px 6px;border-radius:6px;background:var(--k8-gold-soft);color:var(--k8-text);font-size:.92em;word-break:break-all}
+.wc .toast{margin:0 0 18px;max-width:none}
+.wc button,.wc .btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;border-radius:12px;border:1px solid #a51e1f;background:#a51e1f;color:#fff;font:700 13px var(--k8-sans);text-decoration:none;cursor:pointer;transition:background .15s,transform .08s}
+.wc button:hover,.wc .btn:hover{background:#b3372f;border-color:#b3372f}
+.wc button:active{transform:scale(.97)}
+.wc button.ghost,.wc .btn.ghost{background:transparent;color:var(--k8-text);border-color:var(--k8-border)}
+.wc button.ghost:hover,.wc .btn.ghost:hover{background:var(--k8-gold-soft);border-color:#a51e1f}
+.wc .tw{overflow-x:auto;border:1px solid var(--k8-border);border-radius:14px;background:var(--k8-surface)}
+.wc table{width:100%;border-collapse:collapse}
+.wc th{padding:11px 14px;text-align:left;font:700 11px var(--k8-sans);letter-spacing:.08em;text-transform:uppercase;background:#231f1e;color:#e6dbbb;white-space:nowrap}
+.wc td{padding:11px 14px;border-top:1px solid var(--k8-border);font-size:14px;vertical-align:middle}
+.wc tbody tr:nth-child(even) td{background:rgba(179,165,131,.12)}
+.wc .num{text-align:right;font-variant-numeric:tabular-nums}
+.wc .pill{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;border:1px solid var(--k8-border);font-size:11px;font-weight:700;color:var(--k8-muted)}
+</style>
+
+<div class="wc">
+<h1>Backups</h1>
+{% if state == "none" %}<div class="toast error" role="alert">No backup has been made yet. Press "Back up now".</div>
+{% elif state == "stale" %}<div class="toast error" role="alert">The newest backup is {{ hours|floatformat:0 }} hours old (limit {{ stale_hours }}). Check that the scheduled backup is running, and back up now.</div>
+{% else %}<div class="toast success" role="status">The newest backup is {{ hours|floatformat:1 }} hours old.</div>{% endif %}
+
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="backup_now"><button type="submit">Back up now</button></form>
+<p class="muted">Saved in <code>{{ backup_dir }}</code>.
+{% if copy_dir %}A second copy goes to <code>{{ copy_dir }}</code>.{% else %}<b>No second location is set</b> (WINESPOS_BACKUP_COPY_DIR).{% endif %}
+The newest {{ keep }} are kept.</p>
+
+<h2>Backups on this PC</h2>
+<div class="tw">
+<table>
+<thead><tr><th>Made (UTC)</th><th>File</th><th class="num">Size</th><th></th></tr></thead>
+<tbody>
+{% for r in rows %}<tr><td>{{ r.when|date:"d M Y H:i" }}</td><td>{{ r.name }}{% if r.prerestore %} <span class="pill">safety copy before a restore</span>{% endif %}</td><td class="num">{{ r.size|filesizeformat }}</td>
+<td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="verify"><input type="hidden" name="name" value="{{ r.name }}"><button class="ghost" type="submit">Check it</button></form></td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No backups yet.</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+{% endblock %}

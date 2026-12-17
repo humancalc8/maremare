@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<style>
+/* Wine Cannon page styles (use the --k8-* variables from base.html, so light and dark both work) */
+.wc{color:var(--k8-text);font-family:var(--k8-sans)}
+.wc h1{margin:0 0 18px;font:700 28px/1.15 var(--k8-serif)}
+.wc .card{max-width:760px;padding:24px;border-radius:18px;background:var(--k8-surface);border:1px solid var(--k8-border);box-shadow:var(--k8-shadow)}
+.wc .card>div{margin-bottom:16px}
+.wc .card label{display:block;margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--k8-muted)}
+.wc .card label.check{display:flex;align-items:center;gap:10px;margin:0;font-size:14px;color:var(--k8-text);cursor:pointer}
+.wc .card input[type=text],.wc .card input[type=number],.wc .card input[type=email],.wc .card input[type=password],.wc .card input[type=search],
+.wc .card input[type=tel],.wc .card input[type=url],.wc .card input[type=date],.wc .card input[type=file],.wc .card select,.wc .card textarea{
+  width:100%;min-height:44px;padding:10px 14px;font:15px var(--k8-sans);color:var(--k8-text);background:var(--k8-background);
+  border:1px solid var(--k8-border);border-radius:12px;outline:0;transition:border-color .15s,box-shadow .15s}
+.wc .card textarea{min-height:96px;resize:vertical}
+.wc .card input[type=checkbox]{width:18px;height:18px;accent-color:#a51e1f}
+.wc .card input:focus,.wc .card select:focus,.wc .card textarea:focus{background:var(--k8-surface);border-color:#a51e1f;box-shadow:0 0 0 3px rgba(165,30,31,.16)}
+.wc .card .errorlist{margin:6px 0 0;padding:0;list-style:none;font-size:13px;font-weight:600;color:#a51e1f}
+[data-theme="dark"] .wc .card .errorlist{color:#ffc1b9}
+.wc .card .helptext{display:block;margin-top:5px;font-size:12px;color:var(--k8-muted)}
+.wc .actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0!important;padding-top:18px;border-top:1px solid var(--k8-border)}
+.wc button,.wc .btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 20px;border-radius:12px;border:0;background:#a51e1f;color:#fff;font:700 13px var(--k8-sans);text-decoration:none;cursor:pointer;transition:background .15s,transform .08s}
+.wc button:hover,.wc .btn:hover{background:#b3372f}
+.wc button:active{transform:scale(.97)}
+.wc button.ghost,.wc .btn.ghost{background:transparent;color:var(--k8-text)}
+.wc button.ghost:hover,.wc .btn.ghost:hover{background:var(--k8-gold-soft)}
+</style>
+
+<div class="wc">
+<h1>{{ title }}</h1>
+<form method="post" enctype="multipart/form-data" class="card" autocomplete="off">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% if barcode_lookup %}{% include "catalog/_product_barcode_lookup.html" %}{% endif %}
+  {% for f in form.visible_fields %}
+    <div>{% if f.field.widget.input_type == "checkbox" %}<label class="check">{{ f }} {{ f.label }}</label>{% else %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
+    {% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}
+    {{ f.errors }}</div>
+  {% endfor %}
+  {% for h in form.hidden_fields %}{{ h }}{% endfor %}
+  <div class="actions"><button type="submit">{{ submit|default:"Save" }}</button>
+    {% if save_and_add_another %}<button type="submit" class="ghost" name="save_and_add_another" value="1">Save and add another</button>{% endif %}
+    <a class="btn ghost" data-back href="{{ back }}">Cancel</a></div>
+</form>
+</div>
+{% endblock %}

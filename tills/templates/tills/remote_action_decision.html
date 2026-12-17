@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>POS Action Approval</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 24px;
+            background: #f2f7f6;
+            color: #123d3c;
+            font-family: Arial, sans-serif;
+        }
+        .panel {
+            max-width: 520px;
+            margin: 50px auto;
+            padding: 28px;
+            background: white;
+            border: 1px solid #e1e5eb;
+            border-radius: 14px; box-shadow: 0 12px 36px rgba(0,59,59,.08);
+        }
+        h2 { margin-top: 0; }
+        .detail {
+            padding: 14px;
+            margin: 18px 0;
+            background: #f5f6f8;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+        button {
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .approve { background: #003b3b; color: white; }
+        .reject { background: #eef4f3; color: #123d3c; }
+    </style>
+</head>
+<body>
+<div class="panel">
+    <h2>Cashier authorization request</h2>
+    <p>A cashier is requesting your approval for the following action.</p>
+
+    <div class="detail">
+        <p><strong>Action:</strong> {{ action_label }}</p>
+        <p><strong>Shop:</strong> {{ approval_request.till.name }}</p>
+        <p><strong>Till:</strong> {{ approval_request.till.number }}</p>
+        <p><strong>Cashier:</strong> {{ approval_request.requester.get_username }}</p>
+        <p><strong>Reference:</strong> {{ approval_request.object_ref }}</p>
+        <p><strong>Details:</strong> {{ approval_request.detail }}</p>
+        <p><strong>Reason:</strong> {{ approval_request.reason|default:"Not supplied" }}</p>
+        <p><strong>Expires:</strong> {{ approval_request.expires_at }}</p>
+    </div>
+
+    {% if error %}<p style="color:#a51e1f;font-weight:bold">{{ error }}</p>{% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <label for="owner_password"><strong>Owner password or PIN (required)</strong></label>
+        <input id="owner_password" name="owner_password" type="password" autocomplete="current-password" required style="display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px;border:1px solid #cbd5d3;border-radius:8px">
+        <button class="approve" name="decision" value="approve">
+            Approve action
+        </button>
+        <button class="reject" name="decision" value="reject">
+            Reject request
+        </button>
+    </form>
+</div>
+</body>
+</html>

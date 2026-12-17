@@ -1,0 +1,139 @@
+/* K8 figure-eight loader overlay and compact button progress mark. */
+:root {
+  --pl-text: var(--text, #e2e6ee);
+  --pl-ink: var(--text, #1d1d1d);
+  --pl-backdrop: var(--surface, var(--panel, #ffffff));
+}
+
+.pl-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: var(--pl-backdrop);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .28s ease, visibility .28s ease;
+}
+.pl-overlay.is-on { opacity: 1; visibility: visible; }
+.pl-overlay:focus { outline: none; }
+.pl-box { width: min(100%, 360px); padding: 24px; text-align: center; }
+.pl-stage { width: 150px; height: 175px; margin: 0 auto; }
+.pl-svg { width: 100%; height: 100%; overflow: visible; }
+.pl-guide,.pl-loop {
+  fill: none;
+  stroke: var(--pl-ink);
+  stroke-width: 13;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pl-guide { opacity: .08; }
+.pl-loop {
+  stroke-dasharray: 520;
+  stroke-dashoffset: 520;
+  animation: pl-draw-loop 2.4s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+.pl-stem {
+  fill: var(--pl-ink);
+  opacity: .15;
+  transform-origin: 95px 104px;
+  animation: pl-settle-stem 2.4s ease-in-out infinite;
+}
+.pl-arm-top,.pl-arm-bottom {
+  fill: none;
+  stroke: var(--pl-ink);
+  stroke-linecap: butt;
+}
+.pl-arm-top {
+  stroke-width: 13;
+  stroke-dasharray: 95;
+  stroke-dashoffset: 95;
+  animation: pl-draw-top 2.4s cubic-bezier(.4,0,.2,1) infinite;
+}
+.pl-arm-bottom {
+  stroke-width: 13;
+  stroke-dasharray: 105;
+  stroke-dashoffset: 105;
+  animation: pl-draw-bottom 2.4s cubic-bezier(.4,0,.2,1) infinite;
+}
+.pl-msg {
+  margin: 12px 0 0;
+  color: var(--pl-text);
+  font: 600 15px/1.4 var(--sans, system-ui, sans-serif);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.pl-sub {
+  margin: 5px 0 0;
+  color: var(--pl-text);
+  font: 400 13px/1.4 var(--sans, system-ui, sans-serif);
+  opacity: .76;
+}
+.pl-sub[hidden] { display: none; }
+.pl-bar { position: relative; width: 160px; height: 3px; margin: 18px auto 0; overflow: hidden; background: rgba(226,230,238,.16); }
+.pl-bar::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--pl-copper), var(--pl-gold));
+  content: "";
+  animation: pl-slide 1.3s cubic-bezier(.6, 0, .4, 1) infinite;
+}
+
+@keyframes pl-draw-loop {
+  0% { stroke-dashoffset: 520; }
+  55% { stroke-dashoffset: 0; }
+  85% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -520; opacity: .2; }
+}
+@keyframes pl-settle-stem {
+  0%,15% { opacity: .15; transform: translateY(4px); }
+  35%,85% { opacity: 1; transform: translateY(0); }
+  100% { opacity: .15; transform: translateY(4px); }
+}
+@keyframes pl-draw-top {
+  0%,30% { stroke-dashoffset: 95; opacity: 0; }
+  55%,85% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: .15; }
+}
+@keyframes pl-draw-bottom {
+  0%,42% { stroke-dashoffset: 105; opacity: 0; }
+  68%,85% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: .15; }
+}
+@keyframes pl-slide { from { transform: translateX(-110%); } to { transform: translateX(320%); } }
+
+/* The K8 mark moves across the button that starts a request. */
+.pc-busy { cursor: progress; }
+.pc-track { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.pc-track::before { position: absolute; inset: 0; background: rgba(13,22,54,.16); content: ""; }
+.pc-bx {
+  position: absolute;
+  left: 6px;
+  bottom: 3px;
+  width: var(--pc-s, 18px);
+  height: var(--pc-s, 18px);
+  animation: pc-bx var(--pc-t, 1.4s) linear infinite alternate;
+}
+.pc-by { width: 100%; height: 100%; animation: pc-by .46s infinite; }
+.pc-bs { width: 100%; height: 100%; perspective: 80px; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.4)); }
+.pc-bs svg { display: block; width: 100%; height: 100%; animation: pc-flip .62s linear infinite; }
+@keyframes pc-bx { from { transform: translateX(0); } to { transform: translateX(var(--pc-run, 100px)); } }
+@keyframes pc-by {
+  0%, 100% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.65,.4,1); }
+  50% { transform: translateY(calc(var(--pc-hop, 10px) * -1)); animation-timing-function: cubic-bezier(.5,0,.9,.5); }
+}
+@keyframes pc-flip { from { transform: rotateY(0) rotateZ(0); } to { transform: rotateY(360deg) rotateZ(40deg); } }
+
+@media (max-width:560px) {
+  .pl-stage { width: 140px; height: 164px; }
+  .pl-box { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-loop, .pl-stem, .pl-arm-top, .pl-arm-bottom, .pl-bar::after, .pc-bx, .pc-by, .pc-bs svg { animation: none; }
+  .pl-loop,.pl-arm-top,.pl-arm-bottom { stroke-dashoffset: 0; }
+  .pl-bar::after { width: 100%; opacity: .7; }
+}

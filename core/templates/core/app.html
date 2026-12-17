@@ -1,0 +1,1345 @@
+
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ area_title }} | {{ shop_name }}</title>
+
+<link rel="icon" href="{% static 'core/favicon.ico' %}?v=20261217-1" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/icons/icon-32.png' %}?v=20261217-1">
+<link rel="apple-touch-icon" href="{% static 'core/apple-touch-icon.png' %}?v=20261217-1">
+<link rel="manifest" href="/manifest.webmanifest">
+
+<meta name="theme-color" content="#17243a">
+
+<link rel="stylesheet" href="{% static 'core/theme.css' %}?v=20261217-1">
+<link rel="stylesheet" href="{% static 'core/premium.css' %}?v=20261217-1">
+<link rel="stylesheet" href="{% static 'core/posloader.css' %}?v=20261217-1">
+
+<script src="{% static 'core/theme.js' %}"></script>
+<script src="{% static 'core/posloader.js' %}"></script>
+<script src="{% static 'core/pwa.js' %}" defer></script>
+
+<style>
+:root {
+  --auth-navy: #17243a;
+  --auth-navy-deep: #101b2d;
+  --auth-blue: #174ea6;
+  --auth-red: #d71920;
+  --auth-bg: #f3f5f8;
+  --auth-card: #ffffff;
+  --auth-text: #17243a;
+  --auth-muted: #687386;
+  --auth-border: #dce2ea;
+  --auth-field: #ffffff;
+  --auth-soft: #f0f3f8;
+  --auth-success: #16794b;
+  --auth-error: #c62828;
+  --auth-shadow: 0 22px 65px rgba(23, 36, 58, .11);
+  --auth-radius: 15px;
+  --auth-font: Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+[data-theme="dark"] {
+  --auth-bg: #101722;
+  --auth-card: #192536;
+  --auth-text: #f2f5fa;
+  --auth-muted: #aab5c5;
+  --auth-border: #344258;
+  --auth-field: #111c2c;
+  --auth-soft: #24344b;
+  --auth-shadow: 0 22px 65px rgba(0, 0, 0, .3);
+}
+
+body.auth {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--auth-bg);
+  color: var(--auth-text);
+  font-family: var(--auth-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+body.auth *,
+body.auth *::before,
+body.auth *::after {
+  box-sizing: border-box;
+}
+
+body.auth main.auth {
+  width: min(440px, calc(100% - 32px));
+  margin: 36px auto;
+  padding: 30px 30px 27px;
+  background: var(--auth-card);
+  color: var(--auth-text);
+  border: 1px solid var(--auth-border);
+  border-radius: 18px;
+  box-shadow: var(--auth-shadow);
+}
+
+body.auth main.auth form {
+  width: 100%;
+  min-width: 0;
+}
+
+body.auth .auth-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-bottom: 18px;
+}
+
+body.auth .auth-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+body.auth .auth-topbar .auth-logo {
+  margin-bottom: 0;
+}
+
+body.auth .auth-logo img {
+  display: block;
+  width: auto;
+  max-width: 75%;
+  max-height: 66px;
+  object-fit: contain;
+}
+
+body.auth h1 {
+  margin: 8px 0 0;
+  color: var(--auth-text);
+  text-align: center;
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -.65px;
+  overflow-wrap: anywhere;
+}
+
+body.auth h1::after {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 3px;
+  margin: 13px auto 0;
+  border-radius: 3px;
+  background: var(--auth-red);
+}
+
+body.auth .shop {
+  margin: 12px 0 24px;
+  color: var(--auth-muted);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+body.auth .step {
+  margin: 0 0 13px;
+  color: var(--auth-blue);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .11em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+body.auth .hint {
+  margin: 0 0 13px;
+  color: var(--auth-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+body.auth label {
+  display: block;
+  margin: 15px 0 7px;
+  color: var(--auth-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+body.auth input,
+body.auth select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 47px;
+  padding: 0 14px;
+  border: 1px solid var(--auth-border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--auth-field);
+  color: var(--auth-text);
+  font: 15px var(--auth-font);
+  transition: border-color .15s, box-shadow .15s;
+}
+
+body.auth input:focus,
+body.auth select:focus {
+  border-color: var(--auth-blue);
+  box-shadow: 0 0 0 3px rgba(23, 78, 166, .13);
+}
+
+body.auth input::placeholder {
+  color: var(--auth-muted);
+}
+
+body.auth button,
+body.auth main.auth a.btn,
+body.auth #s-ready a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 47px;
+  margin: 15px 0 0;
+  padding: 0 16px;
+  border: 1px solid var(--auth-navy);
+  border-radius: 10px;
+  background: var(--auth-navy);
+  color: #ffffff;
+  font: 700 13px var(--auth-font);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .1s;
+}
+
+body.auth button:hover,
+body.auth main.auth a.btn:hover,
+body.auth #s-ready a:hover {
+  background: var(--auth-navy-deep);
+  border-color: var(--auth-navy-deep);
+}
+
+body.auth button:active {
+  transform: scale(.99);
+}
+
+body.auth button.ghost,
+body.auth a.btn.ghost {
+  background: transparent;
+  color: var(--auth-text);
+  border-color: var(--auth-border);
+}
+
+body.auth button.ghost:hover,
+body.auth a.btn.ghost:hover {
+  background: var(--auth-soft);
+  border-color: var(--auth-blue);
+  color: var(--auth-blue);
+}
+
+body.auth button:focus-visible,
+body.auth a:focus-visible,
+body.auth input:focus-visible,
+body.auth select:focus-visible {
+  outline: 3px solid rgba(23, 78, 166, .25);
+  outline-offset: 2px;
+}
+
+body.auth [hidden] {
+  display: none !important;
+}
+
+body.auth .msg {
+  min-height: 20px;
+  margin-top: 12px;
+  color: var(--auth-error);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+body.auth .msg.ok {
+  color: var(--auth-success);
+}
+
+body.auth #h-perms {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--auth-muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+body.auth .theme-toggle.floating {
+  position: fixed;
+  top: calc(17px + env(safe-area-inset-top));
+  right: calc(17px + env(safe-area-inset-right));
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 41px;
+  height: 41px;
+  min-height: 41px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--auth-border);
+  border-radius: 11px;
+  background: var(--auth-card);
+  color: var(--auth-text);
+}
+
+body.auth .theme-toggle.floating:hover {
+  background: var(--auth-soft);
+}
+
+body.auth .theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body.auth .theme-toggle .i-sun {
+  display: none;
+}
+
+[data-theme="dark"] body.auth .theme-toggle .i-moon {
+  display: none;
+}
+
+[data-theme="dark"] body.auth .theme-toggle .i-sun {
+  display: block;
+}
+
+/* Till selection */
+body.auth main.auth .tillpick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 7px;
+}
+
+body.auth main.auth .tillpick button,
+body.auth main.auth .tillpick button.ghost {
+  width: auto;
+  min-width: 90px;
+  min-height: 42px;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 9px 12px;
+}
+
+body.auth main.auth .tillpick button[aria-pressed="true"] {
+  background: var(--auth-blue);
+  border-color: var(--auth-blue);
+  color: #ffffff;
+  cursor: default;
+}
+
+body.auth main.auth .tillpick button.ghost {
+  color: var(--auth-text);
+}
+
+body.auth #s-ready #r-who {
+  margin: 12px 0;
+  color: var(--auth-text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+  body.auth {
+    align-items: flex-start;
+  }
+
+  body.auth main.auth {
+    width: calc(100% - 24px);
+    max-width: 440px;
+    margin: 12px auto;
+    padding: 20px 17px 23px;
+  }
+
+  body.auth .auth-topbar {
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+  }
+
+  body.auth .auth-logo {
+    order: 0;
+    justify-content: flex-start;
+    min-width: 0;
+    margin: 0;
+  }
+
+  body.auth .auth-logo img {
+    max-width: calc(100% - 48px);
+    max-height: 48px;
+  }
+
+  body.auth .theme-toggle.floating {
+    position: static;
+    order: 1;
+    flex: 0 0 39px;
+    width: 39px;
+    height: 39px;
+  }
+
+  body.auth h1 {
+    font-size: clamp(21px, 6vw, 25px);
+  }
+
+  body.auth .step {
+    font-size: 10px;
+    letter-spacing: .08em;
+  }
+
+  body.auth input,
+  body.auth select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  body.auth main.auth .tillpick button,
+  body.auth main.auth .tillpick button.ghost {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  body.auth main.auth {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.auth *,
+  body.auth *::before,
+  body.auth *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.remote-open-box{margin-top:18px;padding:14px;border:1px solid var(--auth-border);border-radius:12px;background:var(--auth-soft)}
+.remote-open-box .hint{margin:9px 0 0;font-size:12px}
+.remote-open-box button{width:100%;margin-top:10px}
+</style>
+</head>
+
+<body class="auth">
+
+<main class="auth">
+
+  <div class="auth-topbar">
+    <button type="button"
+            class="theme-toggle floating"
+            data-theme-toggle
+            aria-label="Switch to light mode"
+            title="Switch to light mode">
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>
+      </svg>
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>
+      </svg>
+    </button>
+
+    <div class="auth-logo">
+      <img src="{% static 'core/logo-mark.png' %}?v=20261217-1" alt="K8 Systems">
+    </div>
+  </div>
+
+  <h1>{{ area_title }}</h1>
+  <p class="shop">{{ shop_name }}</p>
+
+  {% if mode == "pos" %}
+    <a id="local-fallback-link" class="btn ghost" href="/offline/" hidden>
+      Local connection options
+    </a>
+  {% endif %}
+
+  {% if mode == "pos" %}
+    <button type="button" id="pwa-install" class="ghost" data-pwa-install hidden>
+      Install POS on this device
+    </button>
+  {% endif %}
+
+  <!-- POS step 1: Supervisor authorization -->
+
+  <form id="f-authorize" hidden autocomplete="off">
+    <p class="step">Step 1 of 3: Supervisor authorization</p>
+
+    <label for="a-till">Till</label>
+    <select id="a-till"></select>
+
+    <label for="a-user">Supervisor / manager username</label>
+    <input id="a-user" autocomplete="off">
+
+    <label for="a-secret">Password or PIN</label>
+    <input id="a-secret" type="password" autocomplete="off">
+
+    <button type="submit">Authorize POS</button>
+
+    <div class="remote-open-box">
+      <label for="a-cashier">Cashier username (for owner email approval)</label>
+      <input id="a-cashier" autocomplete="off" placeholder="Enter the cashier username">
+      <button type="button" class="ghost" id="b-remote-open">Request owner approval by email</button>
+      <p class="hint" id="remote-open-status" aria-live="polite">The owner will receive an email and can approve this request from the dashboard.</p>
+    </div>
+
+    <div class="msg" id="m-authorize" role="alert"></div>
+  </form>
+
+  <!-- POS step 2: Cashier login -->
+
+  <form id="f-cashier" hidden autocomplete="off">
+    <p class="step" id="cashier-step-label">Step 2 of 3: Cashier login</p>
+
+    <p class="hint" id="authorized-note"></p>
+
+    <label>Till</label>
+    <div class="tillpick"
+         data-tillpick
+         data-msg="m-cashier"
+         role="group"
+         aria-label="Choose till"></div>
+
+    <label for="c-user">Cashier username</label>
+    <input id="c-user" autocomplete="off">
+
+    <label for="c-secret">Password or PIN</label>
+    <input id="c-secret" type="password" autocomplete="off">
+
+    <button type="submit">Log in</button>
+
+    <button type="button" class="ghost" id="b-back-authorize">
+      Back to supervisor authorization
+    </button>
+
+    <div class="msg" id="m-cashier" role="alert"></div>
+  </form>
+
+  <!-- POS step 3: Shift opening -->
+
+  <form id="f-shift" hidden autocomplete="off">
+    <p class="step" id="shift-step-label">Step 3 of 3: Open your shift</p>
+
+    <p class="hint" id="shift-note"></p>
+
+    <label>Till</label>
+    <div class="tillpick"
+         data-tillpick
+         data-msg="m-shift"
+         role="group"
+         aria-label="Choose till"></div>
+
+    <label for="s-float">Opening cash float (KES)</label>
+    <input id="s-float" inputmode="decimal" autocomplete="off">
+
+    <button type="submit">Open shift</button>
+
+    <button type="button" class="ghost" id="b-back-cashier">
+      Choose a different cashier
+    </button>
+
+    <button type="button" class="ghost" id="b-change-authorizer">
+      Change supervisor or till
+    </button>
+
+    <div class="msg" id="m-shift" role="alert"></div>
+  </form>
+
+  <!-- POS ready -->
+
+  <section id="s-ready" hidden>
+    <p class="step">Till <span id="r-till"></span> is ready</p>
+
+    <p id="r-who"></p>
+
+    <p class="hint">Opening the sales screen...</p>
+
+    <a href="/pos/sell/">Open the sales screen</a>
+
+    <button class="ghost" id="b-logout-pos" type="button">
+      Log out
+    </button>
+  </section>
+
+  <!-- Manager / receiving login -->
+
+  <form id="f-login" hidden autocomplete="off">
+    <label for="l-user" id="l-user-label">Username</label>
+    <input id="l-user" autocomplete="off">
+
+    <label for="l-secret" id="l-secret-label">Password or PIN</label>
+    <input id="l-secret" type="password" autocomplete="off">
+
+    <button type="submit">Log in</button>
+
+    <div class="msg" id="m-login" role="alert"></div>
+  </form>
+
+  <!-- Other authenticated area -->
+
+  <section id="s-home" hidden>
+    <p class="step" id="h-who"></p>
+    <p class="hint" id="h-note"></p>
+
+    <ul id="h-perms"></ul>
+
+    <button id="b-admin" type="button" hidden>
+      Open management screens
+    </button>
+
+    <button class="ghost" id="b-logout" type="button">
+      Log out
+    </button>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  var MODE = "{{ mode }}";
+
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
+
+  var current = null;
+  var tills = [];
+  var authBy = "";
+  var cashierLoginWithoutSupervisor = false;
+  var lockedTillNo = null;
+
+  var show = function (id) {
+    current = id;
+
+    ["f-authorize", "f-cashier", "f-shift", "s-ready", "f-login", "s-home"]
+      .forEach(function (x) {
+        $(x).hidden = (x !== id);
+      });
+
+    $("b-back-authorize").hidden =
+      id === "f-cashier" &&
+      (cashierLoginWithoutSupervisor || lockedTillNo !== null);
+
+    $("b-change-authorizer").hidden = cashierLoginWithoutSupervisor;
+
+    if (typeof renderPicks === "function") {
+      renderPicks();
+    }
+
+    var first = $(id).querySelector("input:not([type=hidden]), select");
+
+    if (first) {
+      first.focus();
+    }
+  };
+
+  var csrf = function () {
+    var m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  };
+
+  function api(method, url, body) {
+    var opts = {
+      method: method,
+      credentials: "same-origin",
+      headers: {
+        "X-CSRFToken": csrf()
+      }
+    };
+
+    if (body !== undefined) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+
+    return fetch(url, opts).then(function (r) {
+      var fallbackLink = MODE === "pos" && $("local-fallback-link");
+
+      if (fallbackLink) {
+        fallbackLink.hidden = [502, 503, 504].indexOf(r.status) === -1;
+      }
+
+      return r.json().catch(function () {
+        return {
+          ok: false,
+          error: "Unexpected server response."
+        };
+      });
+    }).catch(function () {
+      var fallbackLink = MODE === "pos" && $("local-fallback-link");
+
+      if (fallbackLink) {
+        fallbackLink.hidden = false;
+      }
+
+      return {
+        ok: false,
+        error: "Cannot reach the shop server."
+      };
+    });
+  }
+
+  function say(id, text, ok) {
+    var el = $(id);
+    el.textContent = text || "";
+    el.className = "msg" + (ok ? " ok" : "");
+  }
+
+  function submit(formId, msgId, handler) {
+    $(formId).addEventListener("submit", function (e) {
+      e.preventDefault();
+      say(msgId, "");
+
+      handler().then(function (res) {
+        if (!res.ok) {
+          say(msgId, res.error || "Something went wrong.");
+        }
+      });
+    });
+  }
+
+  function logout() {
+    api("POST", "/api/auth/logout/", {}).then(function () {
+      location.reload();
+    });
+  }
+
+  if (MODE === "pos") {
+    var tillNo = null;
+
+    var requestedTill = new URLSearchParams(location.search).get("till");
+
+    var stateUrl = "/api/pos/state/" +
+      (requestedTill ? "?till=" + encodeURIComponent(requestedTill) : "");
+
+    PosLoader.show("Getting the till ready");
+
+    api("GET", stateUrl).then(function (s) {
+      tills = s.tills || [];
+
+      cashierLoginWithoutSupervisor =
+        s.cashier_login_without_supervisor === true;
+
+      if (s.till) {
+        tillNo = Number(s.till);
+      }
+
+      if (s.locked_shift) {
+        lockedTillNo = Number(s.locked_shift.till);
+        tillNo = lockedTillNo;
+
+        $("authorized-note").textContent =
+          "This till is locked. Sign in as " +
+          s.locked_shift.cashier +
+          " to resume it. Supervisor authorization is not required.";
+      }
+
+      if (cashierLoginWithoutSupervisor && lockedTillNo === null) {
+        $("cashier-step-label").textContent = "Step 1 of 2: Cashier login";
+        $("shift-step-label").textContent = "Step 2 of 2: Open your shift";
+
+        $("authorized-note").textContent =
+          "Sign in with your cashier account. Supervisor authorization is disabled by the manager.";
+      }
+
+      var sel = $("a-till");
+
+      (s.tills || []).forEach(function (t) {
+        var o = document.createElement("option");
+        o.value = t.number;
+        o.textContent = t.name;
+        sel.appendChild(o);
+      });
+
+      if (requestedTill) {
+        sel.value = requestedTill;
+        tillNo = Number(requestedTill);
+      } else if (tillNo) {
+        sel.value = tillNo;
+      } else if (tills.length) {
+        tillNo = tills[0].number;
+      }
+
+      return api("GET", "/api/auth/me/");
+
+    }).then(function (me) {
+      if (me.user) {
+        return api("GET", "/api/pos/shift/").then(function (s) {
+          if (s.ok && s.shift) {
+            tillNo = s.till;
+            return ready(me.user, s.till, s.shift);
+          }
+
+          if (s.ok && !s.till_busy_with) {
+            tillNo = s.till;
+            return needShift();
+          }
+
+          if (s.ok && s.till_busy_with) {
+            tillNo = s.till;
+            $("a-till").value = s.till;
+
+            return api("POST", "/api/auth/logout/", {}).then(function () {
+              if (lockedTillNo !== null) {
+                show("f-cashier");
+              } else if (cashierLoginWithoutSupervisor) {
+                show("f-cashier");
+
+                say(
+                  "m-cashier",
+                  "There is an open shift for " +
+                  s.till_busy_with +
+                  ". Choose another till."
+                );
+              } else {
+                show("f-authorize");
+
+                say(
+                  "m-authorize",
+                  "There is an open shift for " +
+                  s.till_busy_with +
+                  ". A supervisor can authorize this till; its cashier must sign in to continue."
+                );
+              }
+            });
+          }
+
+          return api("POST", "/api/auth/logout/", {}).then(function () {
+            show(cashierLoginWithoutSupervisor ? "f-cashier" : "f-authorize");
+          });
+        });
+      }
+
+      if (lockedTillNo !== null) {
+        show("f-cashier");
+      } else if (cashierLoginWithoutSupervisor) {
+        show("f-cashier");
+      } else {
+        show("f-authorize");
+      }
+
+    }).then(function () {
+      PosLoader.hide();
+    }, function () {
+      PosLoader.hide();
+    });
+
+    var remoteOpenBusy = false;
+    var remoteOpenTimer = null;
+
+    function pollOwnerApproval() {
+      api("GET", "/api/pos/remote-status/").then(function (r) {
+        if (!remoteOpenBusy) return;
+        if (!r.ok) {
+          remoteOpenBusy = false;
+          $("b-remote-open").disabled = false;
+          $("remote-open-status").textContent = r.error || "Could not check approval status.";
+          return;
+        }
+        if (r.status === "APPROVED") {
+          remoteOpenBusy = false;
+          if (remoteOpenTimer) window.clearTimeout(remoteOpenTimer);
+          tillNo = r.till;
+          authBy = r.authorized_by || "Owner";
+          $("c-user").value = $("a-cashier").value.trim();
+          $("authorized-note").textContent = tillName(r.till) + " approved by " + authBy + ". The cashier can now sign in.";
+          $("remote-open-status").textContent = "Approved. Continue with cashier login.";
+          show("f-cashier");
+          return;
+        }
+        if (["REJECTED", "EXPIRED", "FAILED"].indexOf(r.status) !== -1) {
+          remoteOpenBusy = false;
+          $("b-remote-open").disabled = false;
+          $("remote-open-status").textContent = r.message || "The owner did not approve this request.";
+          return;
+        }
+        $("remote-open-status").textContent = "Approval email sent. Waiting for the owner…";
+        remoteOpenTimer = window.setTimeout(pollOwnerApproval, 2000);
+      });
+    }
+
+    $("b-remote-open").addEventListener("click", function () {
+      if (remoteOpenBusy) return;
+      var cashierName = $("a-cashier").value.trim();
+      if (!cashierName) {
+        $("remote-open-status").textContent = "Enter the cashier username first.";
+        $("a-cashier").focus();
+        return;
+      }
+      remoteOpenBusy = true;
+      $("b-remote-open").disabled = true;
+      $("remote-open-status").textContent = "Sending approval email…";
+      api("POST", "/api/pos/remote-request/", {
+        till: $("a-till").value,
+        cashier_username: cashierName
+      }).then(function (r) {
+        if (!r.ok) {
+          remoteOpenBusy = false;
+          $("b-remote-open").disabled = false;
+          $("remote-open-status").textContent = r.error || "Could not send the approval email.";
+          return;
+        }
+        $("remote-open-status").textContent = "Email sent. Waiting for owner approval…";
+        pollOwnerApproval();
+      });
+    });
+
+    submit("f-authorize", "m-authorize", function () {
+      return api("POST", "/api/pos/authorize/", {
+        till: $("a-till").value,
+        username: $("a-user").value,
+        secret: $("a-secret").value
+      }).then(function (r) {
+        $("a-secret").value = "";
+        $("a-user").value = "";
+
+        if (r.ok) {
+          tillNo = r.till;
+          authBy = r.authorized_by;
+          $("c-user").value = "";
+
+          $("authorized-note").textContent =
+            tillName(r.till) +
+            " authorized by " +
+            r.authorized_by +
+            ". Any active cashier may sign in.";
+
+          show("f-cashier");
+        }
+
+        return r;
+      });
+    });
+
+    $("b-back-authorize").addEventListener("click", function () {
+      api("POST", "/api/pos/authorization/cancel/", {}).then(function (r) {
+        if (!r.ok) {
+          say(
+            "m-cashier",
+            r.error || "Could not return to supervisor authorization."
+          );
+          return;
+        }
+
+        tillNo = null;
+        $("c-user").value = "";
+        $("c-secret").value = "";
+
+        $("b-remote-open").disabled = false;
+        $("remote-open-status").textContent = "The owner can approve a POS opening request by email.";
+        show("f-authorize");
+      });
+    });
+
+    submit("f-cashier", "m-cashier", function () {
+      if (lockedTillNo !== null) {
+        return api("POST", "/api/pos/unlock/", {
+          till: lockedTillNo,
+          username: $("c-user").value,
+          secret: $("c-secret").value
+        }).then(function (r) {
+          $("c-secret").value = "";
+
+          if (r.ok) {
+            lockedTillNo = null;
+            tillNo = r.till;
+            ready(r.user, r.till, r.shift);
+          }
+
+          return r;
+        });
+      }
+
+      return api("POST", "/api/pos/cashier-login/", {
+        username: $("c-user").value,
+        secret: $("c-secret").value,
+        till: tillNo
+      }).then(function (r) {
+        $("c-secret").value = "";
+
+        if (!r.ok) {
+          return r;
+        }
+
+        tillNo = r.till;
+
+        if (r.till_busy_with) {
+          say(
+            "m-cashier",
+            tillName(r.till) +
+            " already has an open shift for " +
+            r.till_busy_with +
+            ". Switch to another till above."
+          );
+
+          renderPicks();
+          return { ok: true };
+        }
+
+        r.shift
+          ? ready(r.user, r.till, r.shift)
+          : needShift();
+
+        return r;
+      });
+    });
+
+    $("b-back-cashier").addEventListener("click", function () {
+      api("POST", "/api/pos/cashier/change/", {}).then(function (r) {
+        if (!r.ok) {
+          say("m-shift", r.error || "Could not change cashier.");
+          return;
+        }
+
+        $("c-user").value = "";
+        $("c-secret").value = "";
+        $("a-till").value = r.till;
+
+        say("m-cashier", "");
+        show("f-authorize");
+
+        say(
+          "m-authorize",
+          "A supervisor must authorize this till before the next cashier can sign in.",
+          true
+        );
+      });
+    });
+
+    $("b-change-authorizer").addEventListener("click", function () {
+      api("POST", "/api/pos/authorization/cancel/", {}).then(function (r) {
+        if (!r.ok) {
+          say(
+            "m-shift",
+            r.error || "Could not change supervisor authorization."
+          );
+          return;
+        }
+
+        tillNo = null;
+        $("c-user").value = "";
+        $("c-secret").value = "";
+
+        show("f-authorize");
+      });
+    });
+
+    submit("f-shift", "m-shift", function () {
+      return api("POST", "/api/pos/shift/open/", {
+        opening_float: $("s-float").value
+      }).then(function (r) {
+        if (r.ok) {
+          api("GET", "/api/auth/me/").then(function (me) {
+            ready(me.user, tillNo, r.shift);
+          });
+        }
+
+        return r;
+      });
+    });
+
+    $("b-logout-pos").addEventListener("click", logout);
+
+    function tillName(n) {
+      for (var i = 0; i < tills.length; i++) {
+        if (String(tills[i].number) === String(n)) {
+          return tills[i].name;
+        }
+      }
+
+      return "till " + n;
+    }
+
+    function renderPicks() {
+      Array.prototype.forEach.call(
+        document.querySelectorAll("[data-tillpick]"),
+        function (box) {
+          box.innerHTML = "";
+
+          var choices = lockedTillNo === null
+            ? tills
+            : tills.filter(function (t) {
+                return t.number === lockedTillNo;
+              });
+
+          choices.forEach(function (t) {
+            var b = document.createElement("button");
+            var cur = String(t.number) === String(tillNo);
+
+            b.type = "button";
+            b.textContent = t.name;
+            b.setAttribute("aria-pressed", cur ? "true" : "false");
+
+            if (!cur) {
+              b.className = "ghost";
+
+              b.addEventListener("click", function () {
+                if (cashierLoginWithoutSupervisor) {
+                  tillNo = t.number;
+                  say(box.getAttribute("data-msg"), "");
+                  renderPicks();
+                  return;
+                }
+
+                switchTill(t.number, box.getAttribute("data-msg"));
+              });
+            }
+
+            box.appendChild(b);
+          });
+        }
+      );
+    }
+
+    function switchTill(n, msgId) {
+      say(msgId, "");
+
+      return api("POST", "/api/pos/till/change/", {
+        till: n
+      }).then(function (r) {
+        if (!r.ok) {
+          say(msgId, r.error || "Could not change the till.");
+          return;
+        }
+
+        tillNo = r.till;
+
+        if (r.reauthorize) {
+          $("a-till").value = r.till;
+          $("c-user").value = "";
+          $("c-secret").value = "";
+
+          show("f-authorize");
+
+          say(
+            "m-authorize",
+            "Now on " + r.till_name +
+            ". The supervisor must authorize it.",
+            true
+          );
+
+          return;
+        }
+
+        $("authorized-note").textContent =
+          (authBy ? "Authorized by " + authBy + " for " : "Now on ") +
+          r.till_name +
+          ".";
+
+        if (r.till_busy_with) {
+          say(
+            msgId,
+            r.till_name +
+            " already has an open shift for " +
+            r.till_busy_with +
+            ". Choose another till."
+          );
+
+          renderPicks();
+          return;
+        }
+
+        api("GET", "/api/auth/me/").then(function (me) {
+          if (me.user && r.shift) {
+            ready(me.user, r.till, r.shift);
+            return;
+          }
+
+          if (me.user) {
+            needShift();
+            say("m-shift", "Switched to " + r.till_name + ".", true);
+            return;
+          }
+
+          renderPicks();
+          say("m-cashier", "Switched to " + r.till_name + ".", true);
+        });
+      });
+    }
+
+    function needShift() {
+      $("shift-note").textContent = "No open shift on this till yet.";
+      show("f-shift");
+    }
+
+    function ready(user, till, shift) {
+      $("r-till").textContent = till;
+
+      $("r-who").textContent =
+        "Cashier: " +
+        user.name +
+        " | Float: " +
+        shift.opening_float;
+
+      show("s-ready");
+
+      api("GET", "/api/pos/local-fallback/").then(function (fallback) {
+        if (fallback.ok && fallback.urls.length) {
+          try {
+            localStorage.setItem(
+              "winespos-local-fallback-" + fallback.till,
+              JSON.stringify({
+                till: fallback.till,
+                name: fallback.name,
+                urls: fallback.urls
+              })
+            );
+          } catch (error) {
+            console.error(
+              "Could not save local till addresses for offline use.",
+              error
+            );
+          }
+        }
+
+        PosLoader.show(
+          "Opening till " + till,
+          "Loading the sales screen"
+        );
+
+        location.replace("/pos/sell/");
+      });
+    }
+
+  } else {
+
+    var NEEDS = {
+      manager: "Manager area",
+      receiving: "Stock receiving"
+    };
+
+    if (MODE === "manager") {
+      $("l-user-label").textContent =
+        "Manager / supervisor username";
+
+      $("l-secret-label").textContent =
+        "Manager / supervisor password or PIN";
+    }
+
+    function home(user) {
+      if (MODE === "manager") {
+        if (user.permissions.indexOf("dashboard.view") !== -1) {
+          PosLoader.show(
+            "Opening manager",
+            "Loading the management screens"
+          );
+
+          location.replace("/manage/");
+        } else {
+          $("l-user").value = "";
+          show("f-login");
+
+          say(
+            "m-login",
+            "Sign in with a manager or supervisor account to continue."
+          );
+        }
+
+        return;
+      }
+
+      if (MODE === "receiving") {
+        if (user.permissions.indexOf("stock.receive") !== -1) {
+          PosLoader.show(
+            "Opening receiving",
+            "Loading stock receiving"
+          );
+
+          location.replace("/manage/receiving/");
+        } else {
+          $("l-user").value = "";
+          show("f-login");
+
+          say(
+            "m-login",
+            "Sign in with a stock receiving account to continue."
+          );
+        }
+
+        return;
+      }
+
+      $("h-who").textContent =
+        "Signed in: " +
+        user.name +
+        (user.role ? " (" + user.role + ")" : "");
+
+      $("h-note").textContent =
+        NEEDS[MODE] +
+        ". The full screens arrive in later phases. Your access:";
+
+      var ul = $("h-perms");
+      ul.innerHTML = "";
+
+      user.permissions.forEach(function (p) {
+        var li = document.createElement("li");
+        li.textContent = p;
+        ul.appendChild(li);
+      });
+
+      $("b-admin").hidden = !(user.is_manager && MODE === "manager");
+
+      show("s-home");
+    }
+
+    PosLoader.show(
+      MODE === "manager" ? "Starting manager" : "Starting receiving",
+      "Checking sign-in"
+    );
+
+    api("GET", "/api/auth/me/")
+      .then(function (me) {
+        if (me.user) {
+          home(me.user);
+        } else {
+          show("f-login");
+        }
+      })
+      .then(function () {
+        PosLoader.hide();
+      }, function () {
+        PosLoader.hide();
+      });
+
+    submit("f-login", "m-login", function () {
+      return api("POST", "/api/auth/login/", {
+        area: MODE,
+        username: $("l-user").value,
+        secret: $("l-secret").value
+      }).then(function (r) {
+        $("l-secret").value = "";
+
+        if (r.ok) {
+          home(r.user);
+        }
+
+        return r;
+      });
+    });
+
+    $("b-admin").addEventListener("click", function () {
+      location.href = "/admin/";
+    });
+
+    $("b-logout").addEventListener("click", logout);
+  }
+})();
+</script>
+
+</body>
+</html>

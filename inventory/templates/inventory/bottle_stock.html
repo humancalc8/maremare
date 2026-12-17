@@ -1,0 +1,56 @@
+{% extends "core/base.html" %}{% block title %}{{ product.name }} bottles{% endblock %}
+{% block content %}
+<div class="catalog-detail-page">
+  <section class="catalog-detail-overview" aria-label="Bottle and measure summary">
+    <div class="catalog-detail-title"><p class="catalog-detail-kicker">Bottle inventory</p><h1>{{ product.name }}</h1><p>Track sealed, opened, and emptied bottles and liquid volume.</p></div>
+    <dl class="catalog-detail-summary">
+      <div><dt>Sealed bottles</dt><dd><strong>{{ overview.sealed_bottles }}</strong></dd></div>
+      <div><dt>Opened bottles</dt><dd><strong>{{ overview.opened_bottles }}</strong></dd></div>
+      <div><dt>Empty bottles</dt><dd><strong>{{ overview.empty_bottles }}</strong></dd></div>
+      <div><dt>Liquid in opened bottles</dt><dd>{{ overview.opened_volume_ml }} ml</dd></div>
+      <div><dt>Sealed liquid</dt><dd>{% if overview.sealed_volume_ml is None %}Unknown{% else %}{{ overview.sealed_volume_ml }} ml{% endif %}</dd></div>
+      <div><dt>Partial-sale volume deficit</dt><dd>{{ overview.partial_volume_deficit_ml }} ml</dd></div>
+      <div><dt>Total liquid</dt><dd><strong>{% if overview.total_volume_ml is None %}Unknown{% else %}{{ overview.total_volume_ml }} ml{% endif %}</strong></dd></div>
+    </dl>
+  </section>
+  <nav class="catalog-detail-actions noprint" aria-label="Product actions">
+    <a class="btn ghost" data-back href="{% url 'stock-history' product.pk %}">Stock history</a>
+    <a class="btn ghost" href="{% url 'product-detail' product.pk %}">Product details</a>
+    <a class="btn ghost" href="{% url 'selling-units' product.pk %}">Selling units</a>
+    {% if can_adjust %}<a class="btn" href="{% url 'bottle-wastage' product.pk %}">Record wastage</a>{% endif %}
+  </nav>
+
+  <section class="catalog-detail-section">
+    <div class="catalog-detail-section-head"><div><h2>Opened bottles</h2><p>Remaining capacity for bottles currently in use.</p></div></div>
+    <div class="catalog-detail-table-wrap">
+      <table><tr><th>Opened</th><th>By</th><th class="num">Remaining (ml)</th><th class="num">Capacity (ml)</th><th></th></tr>
+      {% for b in opened %}<tr><td>{{ b.opened_at|date:"d M Y H:i" }}</td><td>{{ b.opened_by.display_name|default:"" }}</td><td class="num">{{ b.remaining_ml }}</td><td class="num">{{ b.capacity_ml }}</td>
+      <td class="noprint">{% if can_adjust %}<a class="btn ghost" href="{% url 'bottle-adjust' product.pk b.pk %}">Adjust</a>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="5" class="muted">No opened bottles.</td></tr>{% endfor %}</table>
+    </div>
+  </section>
+
+  {% if empties %}<section class="catalog-detail-section">
+    <div class="catalog-detail-section-head"><div><h2>Recently emptied</h2><p>Empty bottles recorded recently.</p></div></div>
+    <div class="catalog-detail-table-wrap">
+      <table><tr><th>Opened</th><th class="num">Capacity (ml)</th><th></th></tr>
+      {% for b in empties %}<tr><td>{{ b.opened_at|date:"d M Y H:i" }}</td><td class="num">{{ b.capacity_ml }}</td><td class="noprint">{% if can_adjust %}<a class="btn ghost" href="{% url 'bottle-adjust' product.pk b.pk %}">Adjust</a>{% endif %}</td></tr>{% endfor %}</table>
+    </div>
+  </section>{% endif %}
+
+  <section class="catalog-detail-section">
+    <div class="catalog-detail-section-head"><div><h2>Opening, sales, wastage and adjustment history</h2><p>Volume records associated with this product's bottles.</p></div></div>
+    <form method="get" class="catalog-detail-filter noprint"><select name="type" aria-label="Type" onchange="this.form.submit()"><option value="">All types</option>{% for value, label in types %}<option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="ghost" type="submit">Filter</button></form>
+    <div class="catalog-detail-table-wrap">
+      <table><tr><th>When</th><th>Type</th><th class="num">Volume (ml)</th><th class="num">Left in bottle</th>{% if show_cost %}<th class="num">Cost</th>{% endif %}<th>By</th><th>Approved by</th><th>Reference / reason</th></tr>
+      {% for m in page %}<tr><td>{{ m.created_at|date:"d M Y H:i" }}</td><td>{{ m.get_movement_type_display }}</td><td class="num">{{ m.volume_ml }}</td><td class="num">{{ m.bottle_remaining_after_ml|default_if_none:"" }}</td>{% if show_cost %}<td class="num">{{ m.total_cost|default_if_none:"" }}</td>{% endif %}<td>{{ m.user.display_name }}</td><td>{{ m.approved_by.display_name|default:"" }}</td><td>{{ m.reference }} {{ m.reason }}</td></tr>
+      {% empty %}<tr><td colspan="{% if show_cost %}8{% else %}7{% endif %}" class="muted">Nothing recorded yet.</td></tr>{% endfor %}</table>
+    </div>
+    <nav class="catalog-detail-pagination noprint" aria-label="Bottle history pages">
+      {% if page.has_previous %}<a href="?{% if kind %}type={{ kind }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?{% if kind %}type={{ kind }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  </section>
+</div>
+{% endblock %}

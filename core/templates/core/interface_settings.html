@@ -1,0 +1,82 @@
+{% extends "core/base.html" %}
+{% block title %}Interface & remote access<script>
+(function(){
+  var ids=['dashboard_primary','dashboard_accent','dashboard_sidebar','dashboard_surface','dashboard_background','dashboard_button'];
+  function paint(){
+    var v={};ids.forEach(function(id){var el=document.getElementById(id);if(el)v[id]=el.value;});
+    var root=document.documentElement;root.style.setProperty('--k8-navy',v.dashboard_primary);root.style.setProperty('--k8-gold',v.dashboard_accent);root.style.setProperty('--k8-sidebar-bg',v.dashboard_sidebar);root.style.setProperty('--k8-surface',v.dashboard_surface);root.style.setProperty('--k8-background',v.dashboard_background);root.style.setProperty('--k8-button',v.dashboard_button);
+    document.getElementById('palette-preview').style.background=v.dashboard_background;document.getElementById('preview-sidebar').style.background=v.dashboard_sidebar;document.getElementById('preview-primary').style.background=v.dashboard_primary;document.getElementById('preview-card').style.background=v.dashboard_surface;document.getElementById('preview-button').style.background=v.dashboard_button;document.getElementById('preview-accent').style.background=v.dashboard_accent;
+  }
+  ids.forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',paint);});
+})();
+</script>
+{% endblock %}
+{% block content %}
+<style>
+.interface-settings{max-width:980px;margin:0 auto}
+.interface-settings .panel{background:var(--k8-surface);border:1px solid var(--k8-border);border-radius:14px;padding:22px;margin:0 0 18px}
+.interface-settings h1{margin:0 0 6px}.interface-settings h2{font-size:17px;margin:0 0 8px}
+.interface-settings .muted{color:var(--k8-muted);font-size:13px;line-height:1.6}
+.interface-settings .palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.interface-settings label{display:block;font-size:13px;font-weight:650;margin-bottom:7px}
+.interface-settings input[type=color]{width:100%;height:48px;border:1px solid var(--k8-border);border-radius:9px;background:transparent;padding:4px}
+.interface-settings input[type=email]{width:100%;padding:12px;border:1px solid var(--k8-border);border-radius:9px;background:var(--k8-surface);color:var(--k8-text)}
+.interface-settings button{padding:12px 18px;border:0;border-radius:9px;background:var(--k8-button,var(--k8-navy));color:white;font-weight:700;cursor:pointer}
+.interface-settings .alert{padding:12px;border-radius:9px;margin:12px 0;background:#e8f7ed;color:#176b43}
+.interface-settings .error{background:#fff0f0;color:#a51e1f}
+@media(max-width:620px){.interface-settings .palette{grid-template-columns:1fr}}
+</style>
+<div class="interface-settings">
+  <h1>Interface & remote access</h1>
+  <p class="muted">Choose the manager workspace colours and configure which manager receives remote authorization requests.</p>
+  {% if saved %}<div class="alert">Settings saved successfully.</div>{% endif %}
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <section class="panel">
+      <h2>Dashboard colour palette</h2>
+      <p class="muted">The palette is saved centrally and applies to manager screens for all staff.</p>
+      <div class="palette">
+        <div><label for="dashboard_primary">Primary colour</label><input type="color" id="dashboard_primary" name="dashboard_primary" value="{{ shop.dashboard_primary }}"></div>
+        <div><label for="dashboard_accent">Accent colour</label><input type="color" id="dashboard_accent" name="dashboard_accent" value="{{ shop.dashboard_accent }}"></div>
+        <div><label for="dashboard_sidebar">Sidebar colour</label><input type="color" id="dashboard_sidebar" name="dashboard_sidebar" value="{{ shop.dashboard_sidebar }}"></div>
+        <div><label for="dashboard_surface">Panel / surface colour</label><input type="color" id="dashboard_surface" name="dashboard_surface" value="{{ shop.dashboard_surface }}"></div>
+        <div><label for="dashboard_background">Page background colour</label><input type="color" id="dashboard_background" name="dashboard_background" value="{{ shop.dashboard_background }}"></div>
+        <div><label for="dashboard_button">Button colour</label><input type="color" id="dashboard_button" name="dashboard_button" value="{{ shop.dashboard_button }}"></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Remote authorization</h2>
+      <p class="muted">This email identifies the owner account for remote email approvals and the signed-in owner terminal. The manager account must use this email address. The owner terminal receives pending requests while this manager is signed in.</p>
+      <label for="remote_approval_email">Approving manager email</label>
+      <input type="email" id="remote_approval_email" name="remote_approval_email" value="{{ shop.remote_approval_email }}" placeholder="manager@example.com">
+      <p class="muted">Requests expire automatically. Approve only requests you recognize. Email delivery also requires your server's email settings to be configured.</p>
+    </section>
+    <section class="panel">
+      <h2>Live preview</h2>
+      <p class="muted">Change the colours above to preview the workspace before saving.</p>
+      <div id="palette-preview" style="padding:18px;border-radius:12px;background:{{ shop.dashboard_background }};border:1px solid #dce7e5">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div id="preview-sidebar" style="padding:12px 18px;border-radius:8px;background:{{ shop.dashboard_sidebar }};color:white">Sidebar</div>
+          <div id="preview-primary" style="padding:12px 18px;border-radius:8px;background:{{ shop.dashboard_primary }};color:white">Primary</div>
+          <div id="preview-card" style="padding:12px 18px;border-radius:8px;background:{{ shop.dashboard_surface }};color:#183536">Dashboard card</div>
+          <button id="preview-button" type="button" style="padding:12px 18px;border:0;border-radius:8px;background:{{ shop.dashboard_button }};color:white">Example button</button>
+          <span id="preview-accent" style="padding:8px 12px;border-radius:8px;background:{{ shop.dashboard_accent }};color:#183536">Accent</span>
+        </div>
+      </div>
+    </section>
+    <button type="submit">Save settings</button>
+  </form>
+</div>
+<script>
+(function(){
+  var ids=['dashboard_primary','dashboard_accent','dashboard_sidebar','dashboard_surface','dashboard_background','dashboard_button'];
+  function paint(){
+    var v={};ids.forEach(function(id){var el=document.getElementById(id);if(el)v[id]=el.value;});
+    var root=document.documentElement;root.style.setProperty('--k8-navy',v.dashboard_primary);root.style.setProperty('--k8-gold',v.dashboard_accent);root.style.setProperty('--k8-sidebar-bg',v.dashboard_sidebar);root.style.setProperty('--k8-surface',v.dashboard_surface);root.style.setProperty('--k8-background',v.dashboard_background);root.style.setProperty('--k8-button',v.dashboard_button);
+    document.getElementById('palette-preview').style.background=v.dashboard_background;document.getElementById('preview-sidebar').style.background=v.dashboard_sidebar;document.getElementById('preview-primary').style.background=v.dashboard_primary;document.getElementById('preview-card').style.background=v.dashboard_surface;document.getElementById('preview-button').style.background=v.dashboard_button;document.getElementById('preview-accent').style.background=v.dashboard_accent;
+  }
+  ids.forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',paint);});
+})();
+</script>
+{% endblock %}

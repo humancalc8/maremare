@@ -1,0 +1,123 @@
+.camera-scan-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+}
+
+.camera-scan-row > input,
+.camera-scan-row > textarea {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.camera-icon-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 8px 11px;
+    border: 1px solid currentColor;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.camera-icon-btn svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cs-overlay {
+    position: fixed;
+    z-index: 10000;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    background: rgba(0, 0, 0, .92);
+    color: #ffffff;
+    font: 15px/1.4 "Segoe UI", Arial, sans-serif;
+}
+
+.cs-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 720px);
+    margin: 0 auto 10px;
+}
+
+.cs-title {
+    flex: 1;
+    font-weight: 700;
+}
+
+.cs-bar button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-radius: 9px;
+    background: #231f1e;
+    color: #ffffff;
+    font: inherit;
+}
+
+.cs-x {
+    font-size: 28px !important;
+}
+
+.cs-view {
+    position: relative;
+    width: min(100%, 720px);
+    max-height: 70vh;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #111111;
+}
+
+.cs-view video {
+    display: block;
+    width: 100%;
+    max-height: 70vh;
+    object-fit: cover;
+}
+
+.cs-frame {
+    position: absolute;
+    inset: 35% 12%;
+    border: 2px solid #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 0 0 999px rgba(0, 0, 0, .18);
+    pointer-events: none;
+}
+
+.cs-msg {
+    width: min(100%, 720px);
+    min-height: 1.5em;
+    margin: 12px auto 0;
+    text-align: center;
+}
+
+@media (max-width: 480px) {
+    .camera-icon-btn {
+        min-width: 42px;
+        padding: 8px;
+    }
+
+    .cs-overlay {
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+}

@@ -1,0 +1,10 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Receipt {{ number }}</title>
+<style>@page{size:{{ mm }}mm auto;margin:0}html,body{width:{{ mm }}mm;margin:0 auto;background:#fff;color:#000}
+pre{margin:0;padding:2mm;width:{{ inner }}mm;font:{{ font }}px/1.25 'Courier New',monospace;white-space:pre-wrap}
+svg{display:block;width:32mm;height:32mm;margin:2mm auto}
+img.logo{display:block;width:auto;height:18mm;max-width:calc({{ mm }}mm - 4mm);object-fit:contain;margin:0 auto 1mm}
+.noprint{font:14px system-ui;padding:10px}@media print{.noprint{display:none}}</style></head>
+<body><div class="noprint">Duplicate receipt. <button onclick="window.print()">Print again</button> <a href="{{ return_url }}">Back to sale details</a></div>
+<img class="logo" alt="" src="{% static 'core/receipt-logo.png' %}?v=20261209-2"><pre>{{ text }}</pre>{{ qr|safe }}
+<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},200);});</script></body></html>

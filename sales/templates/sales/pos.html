@@ -1,0 +1,2461 @@
+﻿{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sales | {{ shop_name }}</title>
+<link rel="icon" href="{% static 'core/favicon.ico' %}?v=20261209-2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/icons/icon-32.png' %}?v=20261209-2">
+<link rel="apple-touch-icon" href="{% static 'core/apple-touch-icon.png' %}?v=20261209-2">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="{% static 'core/camscan.css' %}?v=20261209-1">
+<meta name="theme-color" content="#101215">
+<script>
+/* Four persistent POS themes. */
+(function () {
+  var root = document.documentElement, valid = ["brass", "ocean", "forest", "light"], saved = "brass";
+  try { saved = localStorage.getItem("pos-theme") || "brass"; } catch (e) {}
+  root.setAttribute("data-theme", valid.indexOf(saved) >= 0 ? saved : "brass");
+})();
+</script>
+<link rel="stylesheet" href="{% static 'core/posloader.css' %}?v=20261209-2">
+<script src="{% static 'core/posloader.js' %}?v=20261209-2"></script>
+<script src="{% static 'core/camscan.js' %}?v=20261209-1"></script>
+<script src="{% static 'core/pwa.js' %}" defer></script>
+<script>PosLoader.watch({ overlayDelay: 900 });</script>
+<style>
+/* =====================================================================
+   POS terminal. Ink and brass. Dark by default, light via [data-theme="light"].
+   Layout: [ header ] / [ category rail | product grid | order panel ] / [ status bar ]
+   ===================================================================== */
+:root{
+  --bg:#0f1114; --surface:#16191d; --surface2:#1d2126; --surface3:#272c33;
+  --line:#2a2f36; --line2:#3b424b;
+  --text:#ebe9e4; --muted:#8e959e;
+  --accent:#c9aa6b; --accent-ink:#17130a; --accent-soft:rgba(201,170,107,.13);
+  --pay:#2d7a58; --pay-hi:#37926a; --danger:#d9707a; --danger-soft:rgba(217,112,122,.12);
+  --ok:#5fc194; --bad:#ff808b;
+  --shadow:0 28px 70px rgba(0,0,0,.55);
+  --sans:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  /* names the logic script and shared stylesheets still use */
+  --line-strong:var(--line2); --glass:var(--surface2); --glass-hi:var(--surface3); --panel2:var(--surface2);
+  --nav-on:var(--accent-soft); --opt-bg:var(--surface); --focus-ring:var(--accent); --brand:var(--accent); --kbd:var(--surface3);
+  --blue:var(--accent); --border:var(--line); --panel:var(--surface); --cart:var(--surface);
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --bg:#e5e7ea; --surface:#ffffff; --surface2:#f2f3f5; --surface3:#e6e8ec;
+  --line:#d8dbe0; --line2:#b9bec6;
+  --text:#171a1f; --muted:#5b6470;
+  --accent:#8c6b2c; --accent-ink:#ffffff; --accent-soft:rgba(140,107,44,.11);
+  --pay:#23694a; --pay-hi:#2b7d59; --danger:#b4343f; --danger-soft:rgba(180,52,63,.08);
+  --ok:#23724f; --bad:#b4343f;
+  --shadow:0 28px 70px rgba(20,28,40,.25);
+  color-scheme:light;
+}
+
+[data-theme="brass"]{
+  --bg:#0f1114; --surface:#16191d; --surface2:#1d2126; --surface3:#272c33;
+  --line:#2a2f36; --line2:#3b424b; --text:#ebe9e4; --muted:#8e959e;
+  --accent:#c9aa6b; --accent-ink:#17130a; --accent-soft:rgba(201,170,107,.13);
+  --pay:#2d7a58; --pay-hi:#37926a; --danger:#d9707a; --danger-soft:rgba(217,112,122,.12);
+  --ok:#5fc194; --bad:#ff808b; --shadow:0 28px 70px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+[data-theme="ocean"]{
+  --bg:#0c141c; --surface:#121f2b; --surface2:#192a38; --surface3:#223747;
+  --line:#2b4354; --line2:#3c5b70; --text:#e7f1f7; --muted:#9aafbd;
+  --accent:#55b8df; --accent-ink:#071923; --accent-soft:rgba(85,184,223,.15);
+  --pay:#237d79; --pay-hi:#2b9992; --danger:#e17883; --danger-soft:rgba(225,120,131,.13);
+  --ok:#66cbb0; --bad:#ff8993; --shadow:0 28px 70px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+[data-theme="forest"]{
+  --bg:#101713; --surface:#17221b; --surface2:#1e2d23; --surface3:#293b2e;
+  --line:#34483a; --line2:#4a6250; --text:#eaf0e8; --muted:#a1b2a0;
+  --accent:#91c47a; --accent-ink:#102014; --accent-soft:rgba(145,196,122,.15);
+  --pay:#397c53; --pay-hi:#499866; --danger:#d97878; --danger-soft:rgba(217,120,120,.13);
+  --ok:#83c99a; --bad:#ff8d8d; --shadow:0 28px 70px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body.pos{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.35 var(--sans);-webkit-font-smoothing:antialiased}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+kbd{font:600 10.5px var(--sans);padding:1px 5px;border-radius:4px;background:var(--surface3);border:1px solid var(--line2);color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{text-align:right!important;font-variant-numeric:tabular-nums}
+
+/* ---------- frame ---------- */
+.work{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(400px,31vw,480px);grid-template-rows:auto minmax(0,1fr)}
+.toolbar{grid-column:1/-1;grid-row:1}
+.left{grid-column:1;grid-row:2}
+.right{grid-column:2;grid-row:2}
+
+/* ---------- header ---------- */
+.toolbar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.menu-trigger{all:unset;box-sizing:border-box;flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--accent);background:var(--accent-soft);cursor:pointer;border:1px solid var(--accent);transition:background .2s,color .2s,border-color .2s}
+.menu-trigger:hover,.menu-trigger[aria-expanded="true"]{background:var(--accent);color:var(--accent-ink)}
+.menu-trigger svg{width:22px;height:22px}
+.brand{display:flex;align-items:center;gap:10px;flex:0 0 auto;min-width:0;padding-right:6px}
+.brand img{width:34px;height:34px;object-fit:contain;padding:3px;border-radius:9px;background:#fff}
+.brand b{font:600 19px/1 var(--serif);letter-spacing:.01em;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.pos-tabs{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);flex:0 0 auto}
+.pos-tabs button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:9px;color:var(--muted);cursor:pointer;font-weight:600;font-size:13px}
+.pos-tabs button:hover{color:var(--text)}
+.pos-tabs button[aria-selected="true"]{background:var(--text);color:var(--bg)}
+.pos-tabs svg{width:18px;height:18px}
+.sbox{position:relative;flex:1;display:flex;gap:8px;min-width:0}
+.sbox>svg{position:absolute;left:14px;top:13px;width:18px;height:18px;color:var(--muted);pointer-events:none}
+#scan,#quick-search{flex:1;min-width:0;height:44px;padding:0 14px 0 42px;font:15px var(--sans);color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:12px;outline:0;-webkit-appearance:none;appearance:none}
+#scan:focus,#quick-search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+#scan::placeholder,#quick-search::placeholder{color:var(--muted)}
+.quick-mode #scan,.quick-mode #cam-btn,body:not(.quick-mode) #quick-search,body:not(.quick-mode) #quick-cam-btn{display:none!important}
+.camera-icon-btn{all:unset;box-sizing:border-box;flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--surface2);border:1px solid var(--line);color:var(--text);cursor:pointer}
+.camera-icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.k8-intel-launch{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:1px solid var(--accent);border-radius:12px;color:var(--accent);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap;flex:0 0 auto}
+.k8-intel-launch:hover{background:var(--accent-soft)}
+.k8-intel-launch em,.ki-ai-tag{font-style:normal;font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;background:var(--accent);color:var(--accent-ink)}
+
+/* ---------- status bar (footer) ---------- */
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;min-height:36px;padding:3px 16px;font-size:12px;color:var(--muted);background:var(--surface);border-top:1px solid var(--line)}
+.bar b{color:var(--text);font-weight:600}.bar .grow{flex:1}
+.bar-mark{display:none}
+.pill{padding:2px 10px;border:1px solid var(--line2);border-radius:99px;font-size:11.5px;white-space:nowrap}
+.pill.owner{border-color:var(--ok);color:var(--ok)}.pill.bad{border-color:var(--bad);color:var(--bad);text-decoration:none}
+#conn:not(.bad)::before,#printer-status:not(.bad)::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;border-radius:50%;background:var(--ok);vertical-align:1px}
+.theme-toggle,#pwa-install,#power{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;min-width:30px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;color:var(--text);cursor:pointer;font-size:12px;font-weight:600}
+.theme-toggle:hover,#pwa-install:hover{background:var(--surface2)}
+.theme-toggle svg,#power svg{width:15px;height:15px}
+.theme-toggle .i-sun{display:none}html:not([data-theme="light"]) .theme-toggle .i-moon{display:none}html:not([data-theme="light"]) .theme-toggle .i-sun{display:block}
+#power{color:var(--danger);border-color:var(--danger)}#power:hover{background:var(--danger);color:#fff}
+#local-fallback-link[hidden],#pwa-install[hidden]{display:none!important}
+
+/* ---------- stage: categories + products ---------- */
+.left{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+#msg{position:absolute;z-index:5;left:20px;right:20px;bottom:16px;padding:11px 16px;font-size:13.5px;font-weight:500;background:var(--surface3);color:var(--text);border:1px solid var(--line2);border-left:3px solid var(--accent);border-radius:10px;box-shadow:var(--shadow)}
+#msg:empty{display:none}
+#msg.err{border-left-color:var(--bad);color:var(--bad)}#msg.ok{border-left-color:var(--ok)}#msg a{color:var(--accent);font-weight:700}
+#quick-view{display:none;flex:1;min-height:0;grid-template-columns:216px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
+.quick-mode #quick-view{display:grid}
+#quick-cats{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;gap:2px;padding:16px 10px;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line)}
+#quick-cats::before{content:"Categories";padding:2px 12px 10px;font:600 12px var(--sans);color:var(--muted)}
+#quick-cats button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:11px;min-height:46px;padding:0 12px;border-radius:11px;color:var(--muted);font-weight:600;font-size:13.5px;cursor:pointer;position:relative}
+#quick-cats button:hover{background:var(--surface2);color:var(--text)}
+#quick-cats button[aria-pressed="true"]{background:var(--accent-soft);color:var(--text)}
+#quick-cats button[aria-pressed="true"]::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+#quick-cats img{width:30px;height:30px;border-radius:8px;object-fit:cover;background:#fff;flex:0 0 auto}
+#quick-cats .mono{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--surface3);color:var(--accent);font:700 13px var(--serif);font-style:normal;flex:0 0 auto}
+#quick-cats .mono svg{width:16px;height:16px}
+.catalog-head{grid-column:2;grid-row:1;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:18px 22px 6px}
+.catalog-head h2{margin:0;font:600 26px/1.1 var(--serif);letter-spacing:.005em}
+.catalog-head span{font-size:12.5px;color:var(--muted)}
+#quick-products{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px;padding:12px 22px 22px;overflow:auto;align-content:start;min-height:0}
+.quick-product{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:10px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.quick-product:hover,.quick-product:focus-visible{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.quick-product:active{background:var(--surface2)}
+/* Keep catalog product artwork inside its tile. Some uploaded/catalog images carry
+   intrinsic dimensions or external image rules; explicitly constrain the rendered box. */
+#quick-products{grid-auto-rows:max-content;align-content:start;overflow:auto;isolation:isolate}
+#quick-products>.quick-product{position:relative;isolation:isolate;min-width:0;min-height:0;overflow:hidden;align-self:start}
+#quick-products>.quick-product>img{display:block!important;position:relative!important;inset:auto!important;flex:0 0 118px!important;width:100%!important;min-width:0!important;max-width:100%!important;height:118px!important;min-height:118px!important;max-height:118px!important;object-fit:contain!important;object-position:center!important;transform:none!important;background:#fff;border-radius:9px;padding:8px}
+#quick-products>.quick-product>.qp-name,
+#quick-products>.quick-product>.qp-meta{position:relative;z-index:1;max-width:100%;overflow-wrap:anywhere}
+#quick-products>.quick-product img.nopic{object-fit:contain!important;opacity:.65}
+.qp-name{font-weight:600;font-size:13.5px;line-height:1.3;min-height:35px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:2px 2px 0}
+.qp-meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 2px;font-size:11.5px;color:var(--muted)}
+.qp-meta:first-of-type .qp-price{font-size:15px}
+.qp-price{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+.qp-stock.low{color:var(--bad);font-weight:700}
+#quick-more{all:unset;box-sizing:border-box;grid-column:2;grid-row:3;justify-self:center;margin:0 0 14px;height:40px;padding:0 24px;border-radius:10px;border:1px solid var(--line2);color:var(--text);font-weight:600;cursor:pointer}
+#quick-more:hover{background:var(--surface2)}
+#quick-msg{grid-column:2;grid-row:4;padding:0 22px;font-size:13px;color:var(--muted)}#quick-msg:empty{display:none}#quick-msg.err{color:var(--bad);padding-bottom:12px}
+#trolley{all:unset;box-sizing:border-box;display:none}
+.stage-idle{display:none;flex:1;align-items:center;justify-content:center;padding:32px}
+body:not(.quick-mode) .stage-idle{display:flex}
+.prodrow{display:flex;flex-direction:column;align-items:center;gap:18px;max-width:520px;text-align:center}
+.prodrow img{width:min(220px,40vh);height:min(220px,40vh);object-fit:contain;padding:14px;background:#fff;border-radius:20px;border:1px solid var(--line)}
+.prodrow img.nopic{opacity:.5}
+.prodrow .pn{font:600 28px/1.15 var(--serif)}
+.prodrow .ps{margin-top:8px;font-size:14px;color:var(--muted);line-height:1.5}
+#quick-resize,.hints{display:none!important}
+
+/* ---------- order panel ---------- */
+.right{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;padding:14px;background:var(--surface);border-left:1px solid var(--line);overflow-y:auto}
+.right>*:not(.order-cart){flex-shrink:0}
+.order-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 4px 0}
+.order-head h2{margin:0;font:600 21px/1 var(--serif)}
+.order-head span{font-size:12.5px;color:var(--muted)}
+.linetools{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface2)}
+.linetools .k{height:54px;flex-direction:column;justify-content:flex-end;gap:4px;padding:6px 2px;border:0;border-radius:0;border-right:1px solid var(--line);background:transparent;font-size:12.5px}
+.linetools .k:last-child{border-right:0}
+.linetools .k svg.ic{width:17px;height:17px}
+.order-cart{flex:1 0 140px;min-height:140px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+#standard-view,#cartpanel,#quick-cart-host{display:flex;flex:1;flex-direction:column;min-height:0}
+.quick-mode #standard-view{display:none}
+#quick-cart-host{display:none}.quick-mode #quick-cart-host{display:flex}
+.quick-cart-label{display:none}
+.cartbox{flex:1;min-height:0;overflow:auto}
+.cartbox table{width:100%;border-collapse:collapse}
+.cartbox th{position:sticky;top:0;z-index:1;padding:9px 6px;font-size:11.5px;font-weight:600;text-align:left;color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--line)}
+.cartbox td{padding:10px 6px;font-size:13px;overflow-wrap:anywhere;font-weight:600;border-bottom:1px solid var(--line);vertical-align:middle}
+.cartbox table{table-layout:fixed}
+.cartbox th:first-child,.cartbox td:first-child{padding-left:10px}
+.cartbox th.num:nth-child(2),.cartbox td.num:nth-child(2){width:94px;padding-left:1px;padding-right:1px;text-align:center!important}
+.cartbox th.num:nth-child(3),.cartbox td.num:nth-child(3){width:74px;font-weight:500;color:var(--muted)}
+.cartbox th.num:nth-child(4),.cartbox td.num:nth-child(4){width:84px}
+.cartbox td.num:nth-child(n+3){font-size:12px;padding-left:3px;padding-right:6px;overflow-wrap:normal;white-space:nowrap}
+.cartbox tbody tr{cursor:pointer}.cartbox tbody tr:not(.sel):hover td{background:var(--surface2)}
+.cartbox tr.sel td{background:var(--accent-soft)}
+.cartbox tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.cartbox img.thumb{display:none}
+td small{display:block;margin-top:2px;font-size:11.5px;font-weight:400;color:var(--muted);line-height:1.35}
+td.qty{white-space:nowrap}
+td.qty button{width:26px;height:26px;padding:0;border-radius:8px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font:600 15px/1 var(--sans);cursor:pointer;vertical-align:middle}
+td.qty button:hover{border-color:var(--accent);color:var(--accent)}
+td.qty b{display:inline-block;min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+td button[data-rm]{display:block;margin:3px 0 0 auto;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;vertical-align:middle}
+td button[data-rm]:hover{background:var(--danger-soft);color:var(--danger)}
+.empty{padding:56px 24px;text-align:center;color:var(--muted);font-size:14px}
+.empty::before{content:"";display:block;width:44px;height:44px;margin:0 auto 14px;opacity:.55;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e959e' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3h2.5l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2'/%3E%3Ccircle cx='9.5' cy='20' r='1.3'/%3E%3Ccircle cx='17' cy='20' r='1.3'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* totals */
+#totals{display:flex;flex-direction:column;gap:8px;padding:2px 4px}
+#totals .tl{display:flex;justify-content:space-between;gap:16px;font-size:12.5px;color:var(--muted)}
+#totals .tl .tot{display:flex;gap:6px;padding:0;font-size:12.5px}
+#totals .tl .tot b{font-weight:600}
+.tot{display:flex;justify-content:space-between;gap:14px;padding:1px 0;font-size:13.5px;color:var(--muted)}
+.tot span:last-child,.tot b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+.gt{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
+.grandlbl{font-size:13px;font-weight:600;color:var(--muted)}
+.grand{font:700 36px/1 var(--sans);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--text);text-align:right}
+#totals.done .grand,#totals.done .grandlbl{color:var(--ok)}
+#totals.flash{animation:flash .6s}@keyframes flash{35%{background:var(--accent-soft)}}
+
+/* action buttons */
+.k{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;padding:6px 4px;
+  background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:11px;font:600 12px/1.15 var(--sans);text-align:center;cursor:pointer;user-select:none;transition:background .12s,border-color .12s}
+.k:hover{background:var(--surface3);border-color:var(--line2)}
+.k:active{background:var(--surface3)}
+.k .hk{all:unset;position:absolute;top:4px;right:6px;font:600 9.5px var(--sans);color:var(--muted);pointer-events:none;opacity:.8}
+.k .badge{position:absolute;top:5px;left:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font:700 11px/18px var(--sans);text-align:center}
+.k.red{color:var(--danger)}.k.red:hover{background:var(--danger-soft);border-color:var(--danger)}
+.methods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.methods .k{height:58px;gap:6px;font-size:12.5px;border-bottom:2px solid var(--line2)}
+.methods .k svg.ic{width:24px;height:24px}.methods .k svg.ic.wide{width:34px;height:22px}
+.methods .k.cash{border-bottom-color:var(--ok)}.methods .k.mpesa{border-bottom-color:#43b02a}.methods .k.card{border-bottom-color:#f79e1b}
+.k.pay{flex-direction:row;justify-content:space-between;gap:12px;height:62px;padding:0 20px;background:var(--pay);border-color:var(--pay);color:#fff;font-size:16px;font-weight:700;border-radius:13px}
+.k.pay:hover{background:var(--pay-hi);border-color:var(--pay-hi)}
+.k.pay .pay-l{display:flex;align-items:center;gap:12px}
+.k.pay .pay-l svg.ic{width:24px}
+.k.pay .pay-amt{font-size:21px;font-variant-numeric:tabular-nums}
+.k.pay .pay-amt i{font-style:normal;font-size:12px;font-weight:600;opacity:.75;margin-right:6px}
+.k.pay .hk{color:rgba(255,255,255,.75);top:5px;right:auto;left:12px;display:none}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tools .k{height:54px;font-size:11.5px;font-weight:500;color:var(--muted)}
+.tools .k:hover{color:var(--text)}
+.tools .k.red{color:var(--danger)}
+.tools .k svg.ic{width:19px;height:19px}
+
+.flyer{position:fixed;z-index:90;object-fit:contain;background:#fff;border:2px solid var(--accent);border-radius:50%;padding:6px;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.off-screen{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0c0e;color:#ebe9e4;text-align:center;padding:20px}
+.off-screen h1{font:600 30px var(--serif);margin:0}
+.off-screen button{min-height:48px;padding:0 26px;border-radius:12px;border:1px solid #c9aa6b;background:transparent;color:#c9aa6b;font:600 15px var(--sans);cursor:pointer}
+#printframe{position:fixed;width:0;height:0;border:0;left:-99px}
+
+/* ---------- sidebar drawer (follows the theme) ---------- */
+.sidebar-backdrop{position:fixed;inset:0;z-index:40;background:rgba(6,7,9,.62);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.sidebar-backdrop.open{opacity:1;visibility:visible}
+.pos-sidebar{position:fixed;top:0;bottom:0;left:0;z-index:50;width:min(310px,88vw);display:flex;flex-direction:column;pointer-events:none;
+  background:var(--surface);color:var(--text);border-right:1px solid var(--line);box-shadow:var(--shadow);
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+  transform:translateX(-102%);visibility:hidden;transition:transform .28s cubic-bezier(.22,.8,.3,1),visibility .28s}
+.pos-sidebar.open{transform:none;visibility:visible;pointer-events:auto}
+.sidebar-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:20px 18px 16px}
+.sidebar-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.sidebar-logo{width:40px;height:40px;flex:0 0 auto;padding:4px;object-fit:contain;border-radius:11px;background:#fff}
+.sidebar-brand-text{display:flex;flex-direction:column;min-width:0}
+.sidebar-brand-text strong{font:600 18px/1.15 var(--serif);letter-spacing:.01em}
+.sidebar-brand-text small{margin-top:3px;font-size:11px;color:var(--muted)}
+.sidebar-close{all:unset;box-sizing:border-box;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--muted);cursor:pointer}
+.sidebar-close:hover{background:var(--surface2);color:var(--text)}
+.sidebar-close svg{width:18px;height:18px}
+.sidebar-user{display:flex;align-items:center;gap:12px;margin:2px 14px 8px;padding:12px;border-radius:13px;background:var(--surface2);border:1px solid var(--line)}
+.sidebar-avatar{width:38px;height:38px;flex:0 0 auto;display:grid;place-items:center;border-radius:50%;background:var(--surface3);border:1px solid var(--accent);font:600 16px/1 var(--serif);color:var(--accent)}
+.sidebar-user-info{display:flex;flex-direction:column;min-width:0}
+.sidebar-user-info strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-user-info small{margin-top:2px;font-size:12px;color:var(--muted)}
+.sidebar-navigation{flex:1;min-height:0;overflow-y:auto;padding:4px 0 14px}
+.sidebar-label{display:flex;align-items:center;justify-content:space-between;padding:16px 26px 6px;font:600 12px var(--sans);color:var(--muted);cursor:pointer;user-select:none}
+.sidebar-label:hover{color:var(--text)}
+.sidebar-label::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.sidebar-label[aria-expanded="false"]::after{transform:rotate(-45deg)}
+.sidebar-item{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:13px;width:calc(100% - 20px);min-height:44px;margin:1px 10px;padding:0 14px;border-radius:11px;color:var(--text);font:500 14px var(--sans);cursor:pointer;transition:background .15s,color .15s}
+.sidebar-item:hover{background:var(--surface2);color:var(--text)}
+.sidebar-item:focus-visible,.sidebar-close:focus-visible,.sidebar-label:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.sidebar-item.active{background:var(--accent-soft);color:var(--text)}
+.sidebar-item.active::before{content:"";position:absolute;left:-10px;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.sidebar-icon{display:grid;place-items:center;width:22px;flex:0 0 auto;color:var(--muted)}
+.sidebar-icon svg{width:20px;height:20px}
+.sidebar-item:hover .sidebar-icon,.sidebar-item.active .sidebar-icon{color:var(--accent)}
+.k8-intelligence-side{margin-top:6px;border:1px solid var(--accent);color:var(--accent)}
+.k8-intelligence-side .sidebar-icon{color:var(--accent)}
+.k8-intelligence-side .ki-ai-tag{margin-left:auto;background:var(--accent);color:var(--accent-ink)}
+.sidebar-foot{display:flex;justify-content:space-between;gap:10px;padding:14px 22px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.sidebar-foot b{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+
+/* Four-theme palette */
+.theme-picker{margin:8px 18px 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}
+.theme-picker-title{margin:0 0 9px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.theme-swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.theme-choice{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 7px;border:1px solid var(--line);border-radius:9px;color:var(--text);font:500 12px var(--sans);cursor:pointer}
+.theme-choice:hover{background:var(--surface3);border-color:var(--line2)}
+.theme-choice[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+.swatch{width:17px;height:17px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+.swatch.brass{background:#c9aa6b}.swatch.ocean{background:#55b8df}
+.swatch.forest{background:#91c47a}.swatch.light{background:linear-gradient(135deg,#f4f5f7 50%,#8c6b2c 50%)}
+/* ---------- dialogs (built by the logic script) ---------- */
+.veil{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,7,9,.66)}
+.dlg{width:min(580px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:26px;background:var(--surface);border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow);color:var(--text)}
+.dlg h2{margin:0 0 12px;padding:0;border:0;font:600 23px/1.2 var(--serif);color:var(--text)}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.dlg-head h2{margin:0}
+.dlg .note{margin:0 0 12px;font-size:13.5px;color:var(--muted);line-height:1.5}
+.dlg label{display:block;margin:14px 0 5px;font-size:12.5px;font-weight:500;color:var(--muted)}
+.dlg input,.dlg select,.dlg textarea{width:100%;max-width:100%;min-width:0;min-height:48px;padding:0 14px;font:16px var(--sans);border-radius:11px;color:var(--text);background:var(--bg);border:1px solid var(--line2)}
+.dlg input:focus,.dlg select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.dlg .err,.err{min-height:20px;margin-top:8px;font-size:14px;color:var(--bad)}
+.dlg .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
+.dlg input[type="checkbox"]{width:18px;min-height:18px;height:18px;margin:0 8px 0 0;padding:0;vertical-align:-3px;accent-color:var(--accent)}
+.dlg table.rl input{min-height:42px;padding:0 8px;text-align:center}
+.dlg button{min-height:48px;padding:0 20px;border-radius:11px;background:var(--accent);color:var(--accent-ink);border:0;font:600 14px var(--sans);cursor:pointer}
+.dlg button:hover{filter:brightness(1.08)}
+.dlg button.ghost,.dlg .pos-more-grid button,.dlg .su-card{background:var(--surface2);color:var(--text);border:1px solid var(--line2)}
+.dlg button.pay-method,.dlg button.search-result,.dlg button.pick-result{width:100%;min-height:60px;padding:10px 15px;color:var(--text);font-weight:500;text-align:left}
+.dlg button.pay-method:disabled{color:var(--muted);cursor:not-allowed}
+.dlg button.su-card{padding:9px}
+.pay-method>span:last-child,.search-result>span:last-child,.pick-result>span:last-child{text-align:right}
+.dlg button.ghost:hover{background:var(--surface3)}
+.dlg-close{min-height:42px!important}
+.grand[style*="left"]{font-size:46px;margin:2px 0 6px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px;align-items:center}
+table.rl{width:100%;border-collapse:collapse;margin:8px 0}table.rl th,table.rl td{padding:8px;text-align:left;border-bottom:1px solid var(--line)}table.rl th{font-size:12px;color:var(--muted);font-weight:600}
+.opts{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.opts li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line)}
+.opts li:last-child{border-bottom:0}.opts li.on{background:var(--accent-soft)}.opts li.off{opacity:.45}
+.opts li.pay-option,.opts li:has(>.search-result),.opts li:has(>.pick-result){display:block;padding:0}
+.pay-method,.search-result,.pick-result{display:flex;width:100%;min-height:60px;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:10px 15px;color:var(--text);background:transparent!important;border:0!important;border-radius:0!important;text-align:left;font-size:16px;font-weight:500}
+.pay-method:hover:not(:disabled),.search-result:hover,.pick-result:hover{background:var(--surface3)!important}
+.pay-method:disabled{color:var(--muted);cursor:not-allowed}
+.pm-label{display:flex;align-items:center;gap:12px}
+.pm-ic{width:30px;height:26px;flex:0 0 auto}.pm-ic.wide{width:42px}
+.pm-ic.line{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.search-result small{color:var(--muted)}
+.method-touch{display:none}
+img.search-thumb{width:46px;height:46px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;flex:0 0 auto}
+.search-product{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.browse-mode #sr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;max-height:58vh;overflow:auto;border:0}
+.browse-mode #sr-list li{border:1px solid var(--line);border-radius:11px}
+.su-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0 14px}
+.su-card{display:flex;flex-direction:column;gap:5px;padding:9px;text-align:left;border-radius:13px!important;min-height:0!important}
+.su-card:hover{border-color:var(--accent)!important}
+.su-card[aria-pressed="true"]{background:var(--accent-soft)!important;border-color:var(--accent)!important}
+.su-card img{width:100%;height:76px;object-fit:contain;background:#fff;border-radius:8px}
+.su-name{font-weight:600}.su-detail{font-size:12px;color:var(--muted)}.su-price{font-weight:700;color:var(--accent)}
+.pos-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pos-more-grid button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:58px;padding:0 14px;text-align:left;border-radius:12px}
+
+/* ---------- responsive ---------- */
+@media (max-width:1280px){.k8-intel-launch span{display:none}.k8-intel-launch{padding:0 12px}.brand b{display:none}}
+@media (max-width:1100px){
+  .work{grid-template-columns:minmax(0,1fr) 380px}
+  #quick-view{grid-template-columns:176px minmax(0,1fr)}
+  #quick-products{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .tools .k .hk,.linetools .k .hk{display:none}
+}
+@media (max-width:900px){
+  body.pos{height:auto;min-height:100dvh;overflow:auto}
+  .work{display:flex;flex-direction:column}
+  .toolbar{flex-wrap:wrap;gap:8px}.brand{display:none}
+  .sbox{order:5;flex:1 0 100%}
+  .left{min-height:60vh}
+  #quick-view{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto}
+  #quick-cats{grid-column:1;grid-row:1;flex-direction:row;overflow-x:auto;padding:10px;border-right:0;border-bottom:1px solid var(--line)}
+  #quick-cats::before{display:none}
+  #quick-cats button{flex:0 0 auto;min-height:40px;padding:0 14px 0 10px}
+  .catalog-head,#quick-products,#quick-more,#quick-msg{grid-column:1}
+  .catalog-head{grid-row:2;padding:14px 14px 4px}#quick-products{grid-row:3;max-height:52vh;padding:8px 14px 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #quick-more{grid-row:4}#quick-msg{grid-row:5}
+  .right{border-left:0;border-top:1px solid var(--line);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .order-cart{min-height:220px;max-height:46vh}
+  #trolley{display:flex;align-items:center;gap:12px;position:sticky;bottom:0;margin:0;padding:12px 18px;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer;z-index:4}
+  #trolley svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+  #trolley .cart-ic{position:relative;display:flex}
+  #tr-count{position:absolute;top:-7px;right:-10px;min-width:20px;padding:0 5px;border-radius:10px;background:var(--accent-ink);color:var(--accent);font:700 11px/20px var(--sans);text-align:center}
+  #tr-total{margin-left:auto;font-size:18px;font-variant-numeric:tabular-nums}
+  .method-desktop{display:none}.method-touch{display:inline}
+  .k .hk{display:none}
+}
+@media (max-width:600px){
+  .toolbar{padding:10px 12px}.pos-tabs{flex:1}.pos-tabs button{flex:1;justify-content:center}
+  .tools{grid-template-columns:repeat(5,1fr)}.tools .k{font-size:10.5px}
+  .grand{font-size:32px}
+  .dlg{padding:18px}.dlg .btns>button{flex:1 1 140px}
+  .veil{align-items:flex-start;overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))}
+  .dlg{width:100%;max-height:calc(100dvh - 24px);margin:auto 0}
+  .dlg .btns{flex-wrap:wrap}.pos-more-grid{grid-template-columns:1fr}
+}
+@media (max-height:800px) and (min-width:901px){
+  .tools .k{height:46px}.methods .k{height:50px}.k.pay{height:54px}.grand{font-size:30px}.right{gap:8px;padding:10px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+
+<body class="pos" data-till="{{ till_number }}" data-scanner-mode="{{ scanner_mode|default:'USB_CAMERA' }}">
+
+<!-- ICON SPRITE: one consistent 24px line set, referenced with <use> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-barcode" viewBox="0 0 24 24"><path d="M3 7V5.5A1.5 1.5 0 0 1 4.5 4H6M18 4h1.5A1.5 1.5 0 0 1 21 5.5V7M21 17v1.5a1.5 1.5 0 0 1-1.5 1.5H18M6 20H4.5A1.5 1.5 0 0 1 3 18.5V17M8 8.5v7M11 8.5v7M14 8.5v7M17 8.5v7"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-3.4 3.3-5.2 7-5.2s6.3 1.8 7 5.2"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.7"/><path d="M6 9.5v.01M18 14.5v.01"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="M3 10h18M7 15h3.5"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 20v-7M12 13 6 7M12 13l6-6M6 7v3M6 7h3M18 7v3M18 7h-3"/></symbol>
+  <symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.8" cy="6.8" r="2.3"/><circle cx="17.2" cy="17.2" r="2.3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2a1.5 1.5 0 0 1 1.1.44l7.1 7.1a1.5 1.5 0 0 1 0 2.12l-7.2 7.2a1.5 1.5 0 0 1-2.12 0l-7.1-7.1a1.5 1.5 0 0 1-.48-1.06Z"/><circle cx="8" cy="8" r="1.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 9h14a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 19 17h-2"/><path d="M7 14h10v6H7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 9h10a5.5 5.5 0 0 1 0 11H8M4 9l4-4M4 9l4 4"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 13 6 5.5h12l2.5 7.5v5a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/><path d="M3.5 13H9l1 2.5h4l1-2.5h5.5"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8M7 6.5a7.5 7.5 0 1 0 10 0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.3A8 8 0 0 1 9.7 4 8 8 0 1 0 20 14.3Z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3.5 13.2 9l5.5 2.2L13.2 13.4 11 19l-2.2-5.6L3.3 11.2 8.8 9z"/><path d="M19 3v4M17 5h4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M20.5 7.8 12 3.5 3.5 7.8v8.4l8.5 4.3 8.5-4.3z"/><path d="m3.5 7.8 8.5 4.4 8.5-4.4M12 12.2v8.3"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="9" rx="1.8"/><rect x="13" y="3.5" width="7.5" height="5" rx="1.8"/><rect x="13" y="11" width="7.5" height="9.5" rx="1.8"/><rect x="3.5" y="15" width="7.5" height="5.5" rx="1.8"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2.5-1.7L13 20.5l-2-1.7-2.5 1.7L6 20.5z"/><path d="M9.5 8.5h5M9.5 12h5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7.5h3l1.6-2.2h6.8L17 7.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 3.5h2.4l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8a1.5 1.5 0 0 0 1.5-1.1L20.8 7H6"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></symbol>
+  <symbol id="i-mpesa" viewBox="0 0 24 24"><rect x="4.5" y="1.5" width="15" height="21" rx="3.4" fill="#43b02a" stroke="none"/><path d="M8.2 15.5v-7l3.8 4.6 3.8-4.6v7" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="19.4" r=".9" fill="#fff" stroke="none"/></symbol>
+  <symbol id="i-mc" viewBox="0 0 32 20"><circle cx="11" cy="10" r="9" fill="#eb001b" stroke="none"/><circle cx="21" cy="10" r="9" fill="#f79e1b" stroke="none"/><path d="M16 2.52A9 9 0 0 1 16 17.48A9 9 0 0 1 16 2.52z" fill="#ff5f00" stroke="none"/></symbol>
+</svg>
+
+<!-- SIDEBAR -->
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+<aside class="pos-sidebar" id="pos-sidebar" aria-label="POS navigation">
+  <div class="sidebar-header">
+    <div class="sidebar-brand">
+      <img class="sidebar-logo" src="{% static 'core/logo-mark.png' %}?v=20261209-2" alt="K8 Systems">
+      <div class="sidebar-brand-text">
+        <strong>K8 Systems</strong>
+        <small>Point of sale</small>
+      </div>
+    </div>
+    <button type="button" id="menu-close" class="sidebar-close" aria-label="Close navigation"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="sidebar-avatar">{{ request.user.username|default:"C"|slice:":1"|upper }}</div>
+    <div class="sidebar-user-info">
+      <strong>{{ request.user.username }}</strong>
+      <small>Cashier terminal</small>
+    </div>
+  </div>
+
+  <nav class="sidebar-navigation">
+    <div class="sidebar-label">Workspace</div>
+    <button type="button" class="sidebar-item active" id="menu-sales"><span class="sidebar-icon"><svg class="ic"><use href="#i-grid"/></svg></span><span>Current sale</span></button>
+    <button type="button" class="sidebar-item" data-act="shift"><span class="sidebar-icon"><svg class="ic"><use href="#i-receipt"/></svg></span><span>Sales summary</span></button>
+    <button type="button" class="sidebar-item" data-act="retrieve"><span class="sidebar-icon"><svg class="ic"><use href="#i-inbox"/></svg></span><span>Held sales</span></button>
+
+    <div class="sidebar-label">Product tools</div>
+    <button type="button" class="sidebar-item" data-act="search"><span class="sidebar-icon"><svg class="ic"><use href="#i-search"/></svg></span><span>Product search</span></button>
+    <button type="button" class="sidebar-item" data-act="scan"><span class="sidebar-icon"><svg class="ic"><use href="#i-barcode"/></svg></span><span>Barcode scanner</span></button>
+    <a class="sidebar-item k8-intelligence-side" href="/intelligence/"><span class="sidebar-icon" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span><span>K8 Intelligence</span><span class="ki-ai-tag">AI</span></a>
+
+    <div class="sidebar-label">Administration</div>
+    <a class="sidebar-item" id="menu-management" href="/app/manager/"><span class="sidebar-icon"><svg class="ic"><use href="#i-dash"/></svg></span><span>Management</span></a>
+    {% if can_receive_stock %}
+    <a class="sidebar-item" id="menu-receiving" href="/app/receiving/"><span class="sidebar-icon"><svg class="ic"><use href="#i-box"/></svg></span><span>Stock receiving</span></a>
+    {% endif %}
+
+    <div class="sidebar-label">Preferences</div>
+    <a class="sidebar-item" id="menu-settings" href="/app/settings/printer/"><span class="sidebar-icon"><svg class="ic"><use href="#i-sliders"/></svg></span><span>Settings</span></a>
+    <button type="button" class="sidebar-item" id="sidebar-theme"><span class="sidebar-icon"><svg class="ic"><use href="#i-moon"/></svg></span><span>Switch theme</span></button>
+    <div class="theme-picker" aria-label="Choose appearance">
+      <div class="theme-picker-title">Theme colours</div>
+      <div class="theme-swatches">
+        <button type="button" class="theme-choice" data-theme-choice="brass" aria-pressed="true"><i class="swatch brass"></i><span>Brass</span></button>
+        <button type="button" class="theme-choice" data-theme-choice="ocean" aria-pressed="false"><i class="swatch ocean"></i><span>Ocean</span></button>
+        <button type="button" class="theme-choice" data-theme-choice="forest" aria-pressed="false"><i class="swatch forest"></i><span>Forest</span></button>
+        <button type="button" class="theme-choice" data-theme-choice="light" aria-pressed="false"><i class="swatch light"></i><span>Light</span></button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-foot"><b>{{ shop_name }}</b><span>Till {{ till_number }}</span></div>
+</aside>
+
+<div class="work">
+
+  <!-- HEADER -->
+  <div class="toolbar">
+    <button type="button" class="menu-trigger" id="menu-open" aria-label="Open navigation menu" title="Open menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+    <div class="brand">
+      <img src="{% static 'core/logo-mark.png' %}?v=20261209-2" alt="">
+      <b>{{ shop_name }}</b>
+    </div>
+    <nav class="pos-tabs" role="tablist" aria-label="Point of sale mode">
+      <button type="button" id="standard-tab" role="tab" aria-controls="standard-view" aria-selected="true" title="Scan and sell"><svg class="ic"><use href="#i-barcode"/></svg><span>Scan</span></button>
+      <button type="button" id="quick-tab" role="tab" aria-controls="quick-view" aria-selected="false" title="Quick sell: tap products"><svg class="ic"><use href="#i-grid"/></svg><span>Quick sell</span></button>
+    </nav>
+    <div class="sbox">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="scan" autocomplete="off" spellcheck="false" aria-label="Scan or type a product code. Use 3*code for a quantity."
+             placeholder="Scan barcode or type a code (3*code for quantity)">
+      <button type="button" id="cam-btn" class="ghost cs-btn camera-icon-btn" aria-label="Scan with camera" title="Scan with camera" hidden><svg class="ic"><use href="#i-camera"/></svg></button>
+      <input id="quick-search" type="search" autocomplete="off" spellcheck="false" aria-label="Search or scan products to filter the product list"
+             placeholder="Search products by name or scan a barcode">
+      <button type="button" id="quick-cam-btn" class="ghost cs-btn camera-icon-btn" aria-label="Scan with camera" title="Scan with camera" hidden><svg class="ic"><use href="#i-camera"/></svg></button>
+    </div>
+    <a class="k8-intel-launch" href="/intelligence/" title="Open K8 Intelligence" aria-label="Open K8 Intelligence">
+      <svg class="ic"><use href="#i-spark"/></svg><span>K8 Intelligence</span><em>AI</em>
+    </a>
+  </div>
+
+  <!-- STAGE: categories and products -->
+  <main class="left">
+    <div id="msg" role="status" aria-live="polite"></div>
+
+    <section id="quick-view" role="tabpanel" aria-labelledby="quick-tab" aria-label="Quick sell products">
+      <nav id="quick-cats" aria-label="Product categories"></nav>
+      <div class="catalog-head"><h2 id="cat-title">All products</h2><span id="cat-count"></span></div>
+      <div id="quick-products" aria-live="polite"></div>
+      <button type="button" id="quick-more" class="ghost" hidden>Load more products</button>
+      <div id="quick-msg" role="status" aria-live="polite"></div>
+      <button type="button" id="trolley" title="Go to totals">
+        <span class="cart-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cart"/></svg><span id="tr-count">0</span></span>
+        <b>View sale</b><span id="tr-total">0.00</span>
+      </button>
+    </section>
+
+    <section class="stage-idle" id="stage-idle" aria-label="Selected item">
+      <div class="prodrow" id="prodrow" aria-live="polite"></div>
+    </section>
+
+    <div id="quick-resize" role="separator" aria-orientation="horizontal" aria-label="Resize product area" aria-valuemin="35" aria-valuemax="82" aria-valuenow="60" tabindex="-1"></div>
+    <div class="hints" id="hints"></div>
+  </main>
+
+  <!-- ORDER PANEL. Every data-act runs the same action as its keyboard shortcut. -->
+  <aside class="right" id="actionbar" role="toolbar" aria-label="Sale actions">
+    <div class="order-head"><h2>Current sale</h2><span id="order-sub"></span></div>
+
+    <div class="linetools" role="group" aria-label="Selected line">
+      <button type="button" class="k red" data-act="remove" title="Remove selected line"><kbd class="hk">Del</kbd><svg class="ic"><use href="#i-trash"/></svg>Delete</button>
+      <button type="button" class="k" data-act="quantity" title="Change quantity"><kbd class="hk" data-k="quantity"></kbd><svg class="ic"><use href="#i-hash"/></svg>Qty</button>
+      <button type="button" class="k" data-act="discount" title="Discount"><kbd class="hk" data-k="discount"></kbd><svg class="ic"><use href="#i-percent"/></svg>Discount</button>
+      <button type="button" class="k" data-act="price" title="Change price (supervisor)"><svg class="ic"><use href="#i-tag"/></svg>Price</button>
+    </div>
+
+    <div class="order-cart">
+      <div id="standard-view" role="tabpanel" aria-labelledby="standard-tab">
+        <div id="cartpanel"><div class="cartbox" id="cartbox"></div></div>
+      </div>
+      <div id="quick-cart-host" aria-label="Current sale"><strong class="quick-cart-label">Current sale</strong></div>
+    </div>
+
+    <div id="totals">
+      <div class="tl">
+        <div class="tot"><span>Items</span><span id="t-count">0</span></div>
+        <div class="tot"><span>Customer</span><b id="t-cust">-</b></div>
+      </div>
+      <div class="tr">
+        <div class="tot"><span>Subtotal</span><span id="t-sub">0.00</span></div>
+        <div class="tot"><span>Discount</span><span id="t-disc">0.00</span></div>
+        <div class="tot" id="t-vatrow" hidden><span>Tax (VAT)</span><span id="t-vat">0.00</span></div>
+        <div class="gt"><div class="grandlbl">Total payable (KES)</div><div class="grand" id="t-total">0.00</div></div>
+      </div>
+    </div>
+
+    <div class="methods">
+      <button type="button" class="k cash" data-act="cash" title="Pay with cash"><svg class="ic"><use href="#i-cash"/></svg>Cash</button>
+      <button type="button" class="k mpesa" data-act="mpesa" title="Pay with M-PESA"><svg class="ic"><use href="#i-mpesa"/></svg>M-PESA</button>
+      <button type="button" class="k card" data-act="card" title="Pay with card"><svg class="ic wide"><use href="#i-mc"/></svg>Card</button>
+      <button type="button" class="k" data-act="payment" title="Split payment: cash and M-PESA"><svg class="ic"><use href="#i-split"/></svg>Split</button>
+    </div>
+
+    <button type="button" class="k pay" data-act="payment" title="Take payment">
+      <kbd class="hk" data-k="payment"></kbd>
+      <span class="pay-l"><svg class="ic"><use href="#i-card"/></svg>Take payment</span>
+      <span class="pay-amt"><i>KES</i><span id="ab-total">0.00</span></span>
+    </button>
+
+    <div class="tools">
+      <button type="button" class="k" data-act="hold" title="Hold sale"><kbd class="hk" data-k="hold"></kbd><span class="badge" id="held-badge" hidden>0</span><svg class="ic"><use href="#i-pause"/></svg>Hold</button>
+      <button type="button" class="k" data-act="retrieve" title="Retrieve a held sale"><kbd class="hk" data-k="retrieve"></kbd><svg class="ic"><use href="#i-inbox"/></svg>Retrieve</button>
+      <button type="button" class="k" data-act="customer" title="Customer details"><kbd class="hk" data-k="customer"></kbd><svg class="ic"><use href="#i-user"/></svg>Customer</button>
+      <button type="button" class="k" data-act="refund" title="Refund"><kbd class="hk" data-k="refund"></kbd><svg class="ic"><use href="#i-undo"/></svg>Refund</button>
+      <button type="button" class="k" data-act="print" title="Print or reprint a receipt"><kbd class="hk" data-k="print"></kbd><svg class="ic"><use href="#i-printer"/></svg>Receipt</button>
+      <button type="button" class="k" data-act="shift" title="Shift report and cash count"><kbd class="hk" data-k="shift"></kbd><svg class="ic"><use href="#i-clock"/></svg>Shift</button>
+      <button type="button" class="k" data-act="search" title="Search products"><kbd class="hk" data-k="search"></kbd><svg class="ic"><use href="#i-search"/></svg>Search</button>
+      <button type="button" class="k" id="lock-pos" title="Lock and put this computer to sleep (Ctrl+Alt+L)"><svg class="ic"><use href="#i-lock"/></svg>Lock</button>
+      <button type="button" class="k red" data-act="void" title="Void the whole sale"><svg class="ic"><use href="#i-ban"/></svg>Void</button>
+      <button type="button" class="k" data-act="more" title="More: help, approvals, theme..."><kbd class="hk" data-k="more"></kbd><svg class="ic"><use href="#i-dots"/></svg>More</button>
+    </div>
+  </aside>
+</div>
+
+<!-- STATUS BAR -->
+<div class="bar">
+  <img class="bar-mark" src="{% static 'core/logo-mark.png' %}?v=20261209-2" alt="">
+  <span><b id="shop">{{ shop_name }}</b></span>
+  <span>Till <b id="till">-</b></span>
+  <span>Cashier <b id="cashier">-</b></span>
+  <span id="authwrap">Authorized by <b id="authby">-</b></span>
+  <span id="ownerpill" class="pill owner" hidden>Owner: no approvals needed</span>
+  <span class="grow"></span>
+  <span id="conn" class="pill">Server OK</span>
+  <span id="printer-status" class="pill" role="status" aria-live="polite" hidden>Printer status unknown</span>
+  <a id="local-fallback-link" class="pill bad" href="/offline/" hidden>Local connection options</a>
+  <span id="clock"></span>
+  <button type="button" id="pwa-install" class="ghost" data-pwa-install hidden>Install</button>
+  <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme" title="Switch theme (Alt+T)">
+    <svg class="ic i-moon"><use href="#i-moon"/></svg><svg class="ic i-sun"><use href="#i-sun"/></svg>
+  </button>
+  <button type="button" id="power" title="Shut down the POS"><svg class="ic"><use href="#i-power"/></svg>Power</button>
+  <kbd id="helpkey" hidden>F1</kbd>
+</div>
+
+<iframe id="printframe" title="Receipt printer"></iframe>
+<div id="dialogs"></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { cfg: null, cart: null, sel: -1, lastSale: null, stack: [], busy: false };
+  var printWatch = 0;
+
+  /* Payment method icons (used in the payment dialogs) */
+  var PM_ICON = {
+    MPESA: '<svg class="pm-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="1.5" width="16" height="21" rx="3.5" fill="#43b02a"/><path d="M8 16V8l4 5 4-5v8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="19.6" r=".9" fill="#fff"/></svg>',
+    CARD: '<svg class="pm-ic wide" viewBox="0 0 32 20" aria-hidden="true"><circle cx="11" cy="10" r="9" fill="#eb001b"/><circle cx="21" cy="10" r="9" fill="#f79e1b"/><path d="M16 2.52A9 9 0 0 1 16 17.48A9 9 0 0 1 16 2.52z" fill="#ff5f00"/></svg>',
+    CASH: '<svg class="pm-ic line" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg>'
+  };
+  function pmIcon(code) { return PM_ICON[String(code || "").toUpperCase()] || PM_ICON.CASH; }
+
+  /* ---------- helpers ---------- */
+  function csrf() { var m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ""; }
+  function api(method, url, body) {
+    var o = { method: method, credentials: "same-origin", headers: { "X-CSRFToken": csrf() } };
+    if (body !== undefined) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
+    return fetch(url, o).then(function (r) {
+      if (r.status === 401) { location.replace("/app/pos/"); return { ok: false, error: "Signed out." }; }
+      return r.json().catch(function () { return { ok: false, error: "Unexpected server response." }; });
+    }).catch(function () { return { ok: false, error: "Cannot reach the shop server." }; });
+  }
+  function fmt(x) { var n = Number(x); if (!isFinite(n)) return "0.00"; return n.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function say(text, kind) { var m = $("msg"); m.textContent = text || ""; m.className = kind || ""; }
+  window.addEventListener("winespos-printer-status", function (event) {
+    var status = $("printer-status");
+    var state = event.detail && event.detail.state;
+    var labels = {
+      ready: "Printer ready",
+      offline: "Printer OFF - reconnect",
+      attention: "Printer not ready - check connection",
+      shared_online: "Shared printer host online",
+      shared_offline: "Shared printer host offline - receipts will wait",
+      unconfigured: "Printer not configured",
+      unknown: "Printer status unknown"
+    };
+    status.textContent = labels[state] || labels.unknown;
+    status.className = "pill" + (state === "ready" || state === "shared_online" ? "" : " bad");
+    status.title = state === "shared_online" || state === "shared_offline"
+      ? "Shows whether the shared printer host checked in recently; it does not confirm the printer has paper or can physically print."
+      : "Based on the state reported by Windows and the printer driver; some USB printers may not report disconnection until a print is attempted.";
+    status.hidden = false;
+  });
+  window.addEventListener("winespos-print-result", function (event) {
+    var result = event.detail || {};
+    if (result.message) say(result.message, result.success ? "ok" : "err");
+  });
+  function isCoarsePointer() { return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); }
+  function focusScan() { if (!S.stack.length && !isCoarsePointer()) { (document.body.classList.contains("quick-mode") ? $("quick-search") : $("scan")).focus(); } }
+  function lockPos() {
+    if (!S.cfg || S.busy || S.stack.length) return;
+    api("POST", "/api/pos/lock/", {}).then(function (r) {
+      if (!r.ok) { say(r.error || "Could not lock this till.", "err"); return; }
+      location.replace("/app/pos/?sleep=1&till=" + encodeURIComponent(S.cfg.till_number));
+    });
+  }
+  $("lock-pos").addEventListener("click", lockPos);
+  window.addEventListener("winespos-lock-request", lockPos);
+
+  /* ---------- dialogs (Escape only ever closes a dialog; it never performs or skips anything) ---------- */
+  function openDialog(html, opts) {
+    opts = opts || {};
+    var veil = document.createElement("div"); veil.className = "veil";
+    veil.innerHTML = '<div class="dlg" role="dialog" aria-modal="true">' + html + "</div>";
+    $("dialogs").appendChild(veil);
+    var d = { el: veil, root: veil.firstChild, onClose: opts.onClose, onKey: opts.onKey };
+    S.stack.push(d);
+    var first = veil.querySelector("[data-first]") || veil.querySelector("input,select,button");
+    if (first) { first.focus(); if (first.select) first.select(); }
+    return d;
+  }
+  function closeDialog(d, restoreFocus) {
+    var i = S.stack.indexOf(d); if (i < 0) return;
+    S.stack.splice(i, 1); d.el.remove();
+    if (d.onClose) d.onClose();
+    if (restoreFocus !== false) focusScan();
+  }
+  function topDialog() { return S.stack[S.stack.length - 1]; }
+
+  /* ---------- keys ---------- */
+  function keyName(e) {
+    var k = e.key;
+    if (/^F\d{1,2}$/.test(k)) return k;
+    if (e.altKey && !e.ctrlKey && k.length === 1) return "Alt+" + k.toUpperCase();
+    return "";
+  }
+  document.addEventListener("keydown", function (e) {
+    var d = topDialog();
+    if (e.ctrlKey && e.altKey && String(e.key).toLowerCase() === "l") {
+      e.preventDefault();
+      if (!d) lockPos();
+      return;
+    }
+    if (e.target && e.target.id === "quick-search" && (e.key === "ArrowDown" || e.key === "ArrowUp")) return;
+    if (e.key === "Escape") { e.preventDefault(); if (d) closeDialog(d); else { (document.body.classList.contains("quick-mode") ? $("quick-search") : $("scan")).value = ""; } return; }
+    if (d) {
+      if (d.onKey && d.onKey(e)) { return; }
+      if (e.key === "Tab") {
+        var f = d.root.querySelectorAll("input,select,button,textarea,[tabindex='0']");
+        if (!f.length) return;
+        var a = f[0], z = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+        else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+      }
+      if (/^F\d{1,2}$/.test(e.key)) e.preventDefault();
+      return;
+    }
+    if (e.altKey && !e.ctrlKey && !e.shiftKey && String(e.key).toLowerCase() === "t") {
+      e.preventDefault();
+      var themeButton = document.querySelector("[data-theme-toggle]");
+      if (themeButton) themeButton.click();
+      return;
+    }
+    var name = keyName(e);
+    var act = name && S.keymap ? S.keymap[name] : null;
+    if (act) { e.preventDefault(); run(act); return; }
+    if (e.target && e.target.id === "quick-search") return;
+    if (e.key === "ArrowDown") { e.preventDefault(); moveSel(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveSel(-1); }
+    else if (e.key === "Delete") { e.preventDefault(); removeSelected(); }
+    else if (/^F\d{1,2}$/.test(e.key)) { e.preventDefault(); }
+  }, true);
+
+  /* Action dock: each button runs the same action as its keyboard shortcut. */
+  document.getElementById("actionbar").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (!b || topDialog() || !S.keymap) return;
+    run(b.getAttribute("data-act"));
+  });
+  (function () {
+    var src = document.getElementById("t-total"), dst = document.getElementById("ab-total");
+    function copy() { dst.textContent = src.textContent; }
+    new MutationObserver(copy).observe(src, { childList: true, characterData: true, subtree: true }); copy();
+  })();
+
+  /* ---------- rendering ---------- */
+  function items() { return (S.cart && S.cart.items) || []; }
+  function selItem() { var it = items(); return S.sel >= 0 && S.sel < it.length ? it[S.sel] : null; }
+  function moveSel(d) { var n = items().length; if (!n) return; S.sel = Math.max(0, Math.min(n - 1, S.sel + d)); renderCart(); }
+  var LOGO = "{% static 'core/logo-mark.png' %}?v=20261209-2", LOGO_PRINT = "{% static 'core/receipt-logo.png' %}?v=20261209-2";
+  function pic(it, cls) {
+    var src = it && it.image ? it.image : "";
+    return '<img class="' + cls + (src ? "" : " nopic") + '" src="' + esc(src || LOGO) + '" alt="" ' +
+      'onerror="this.onerror=null;this.src=\'' + LOGO + '\';this.classList.add(\'nopic\')">';
+  }
+  function renderProduct() {
+    var it = selItem(), row = $("prodrow");
+    if (!it) { row.innerHTML = pic(null, "") + '<div><div class="pn">Ready to sell</div><div class="ps">Product details appear here after scanning or choosing an item.</div></div>'; return; }
+    var sub = [];
+    if (it.pack) sub.push(esc(it.pack));
+    if (it.selling_unit) sub.push(esc(it.selling_unit));
+    sub.push(it.quantity + " &times; " + fmt(it.unit_price) + " = " + fmt(it.line_total));
+    sub.push((it.shelf ? "Shelf " + esc(it.shelf) : "Shelf unassigned") + " &middot; " +
+      esc(it.stock) + " " + esc(it.base_unit || "units") + " remaining");
+    row.innerHTML = pic(it, "") + '<div><div class="pn">' + esc(it.name) + '</div><div class="ps">' + sub.join(" &middot; ") + "</div></div>";
+  }
+  function renderCart() {
+    var c = S.cart || { items: [] }, box = $("cartbox");
+    if (!c.items.length) {
+      box.innerHTML = '<div class="empty">Scan a product to start the sale.</div>';
+    } else {
+      var h = '<table><thead><tr><th>Product name</th><th class="num">Quantity</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>';
+      c.items.forEach(function (it, i) {
+        var sub = [];
+        if (it.pack) sub.push(esc(it.pack));
+        if (it.selling_unit) sub.push(esc(it.selling_unit));
+        if (it.total_volume_ml != null) sub.push(fmt(it.total_volume_ml) + " ml");
+        if (Number(it.discount) > 0) sub.push("Discount -" + fmt(it.discount));
+        if (it.price_changed) sub.push("Price changed (list " + fmt(it.list_price) + ")");
+        h += '<tr class="' + (i === S.sel ? "sel" : "") + '" data-item-index="' + i + '"><td>' + pic(it, "thumb") + esc(it.name) + (sub.length ? "<small>" + sub.join(" &middot; ") + "</small>" : "") +
+          '</td><td class="num qty"><button type="button" data-step="-1" aria-label="One less">&minus;</button><b>' + it.quantity + '</b><button type="button" data-step="1" aria-label="One more">+</button></td><td class="num">' + fmt(it.unit_price) + '</td><td class="num">' + fmt(it.line_total) + '<button type="button" data-rm aria-label="Remove">&times;</button></td></tr>';
+      });
+      box.innerHTML = h + "</tbody></table>";
+      var row = box.querySelector("tr.sel"); if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+    }
+    $("t-count").textContent = c.count || 0; $("t-sub").textContent = fmt(c.subtotal || 0);
+    $("t-disc").textContent = fmt(c.discount || 0); $("t-total").textContent = fmt(c.total || 0);
+    $("t-vatrow").hidden = c.vat_included == null; if (c.vat_included != null) $("t-vat").textContent = fmt(c.vat_included);
+    syncShelf(c);
+    $("t-cust").textContent = (c.customer || "-") + (c.customer_pin ? "  (" + c.customer_pin + ")" : "");
+    $("totals").className = "panel";
+    renderProduct();
+  }
+  function setCart(cart, addedId) {
+    S.cart = cart;
+    var it = cart.items;
+    if (addedId) { for (var i = 0; i < it.length; i++) if (it[i].id === addedId) S.sel = i; }
+    else if (S.sel >= it.length) S.sel = it.length - 1;
+    if (S.sel < 0 && it.length) S.sel = it.length - 1;
+    renderCart();
+  }
+  function refresh() { return api("GET", "/api/sales/cart/").then(function (r) { if (r.ok) setCart(r.cart); return r; }); }
+  $("cartbox").addEventListener("click", function (e) {
+    var row = e.target.closest("tr[data-item-index]");
+    if (!row) return;
+    S.sel = Number(row.getAttribute("data-item-index"));
+    var step = e.target.closest("[data-step]"), rm = e.target.closest("[data-rm]"), it = selItem();
+    renderCart();
+    if (!S.cfg || S.stack.length || !it) return;
+    var q = step ? Number(it.quantity) + Number(step.getAttribute("data-step")) : 0;
+    if (rm || (step && q < 1)) removeSelected();
+    else if (step) act("/api/sales/cart/quantity/", { item_id: it.id, quantity: q }, { detail: it.name + " to " + q });
+  });
+
+  /* ---------- approval window ---------- */
+  var ACTION_LABEL = {
+  refund: "Approve a refund",
+  remove_item: "Remove item from sale",
+  void_sale: "Void the sale",
+  price_change: "Change price",
+  exceptional_discount: "Exceptional discount",
+  negative_stock_sale: "Approve sale with insufficient stock"
+};
+
+function askApproval(request) {
+  return new Promise(function (resolve) {
+    var choiceClosing = false;
+    var finished = false;
+    var cancelled = false;
+
+    function finish(value) {
+      if (finished) return;
+      finished = true;
+      resolve(value);
+    }
+
+    function physicalApproval() {
+      var detail = request.detail ? JSON.stringify(request.detail) : "";
+      var action = request.action;
+
+      var d = openDialog(
+        '<h2>Physical supervisor approval</h2>' +
+        '<p class="note">' +
+        esc(request.label || ACTION_LABEL[action] || action) +
+        (detail ? ": " + esc(detail) : "") +
+        '. A supervisor or manager enters their own login. The cashier never sees it.' +
+        '</p>' +
+        '<label>Supervisor / manager username</label>' +
+        '<input id="ap-user" data-first autocomplete="off">' +
+        '<label>Password or PIN</label>' +
+        '<input id="ap-secret" type="password" autocomplete="off">' +
+        '<label>Reason (optional)</label>' +
+        '<input id="ap-reason" autocomplete="off">' +
+        '<div class="err" id="ap-err"></div>' +
+        '<div class="btns">' +
+        '<button class="ghost" id="ap-cancel" type="button">Cancel</button>' +
+        '<button id="ap-ok" type="button">Approve</button>' +
+        '</div>',
+        {
+          onClose: function () {
+            if (!choiceClosing && !finished) finish(null);
+}
+        }
+      );
+
+      var go = function () {
+        if (S.busy) return;
+        S.busy = true;
+
+        api("POST", "/api/approvals/request/", {
+          action: action,
+          object_ref: request.object_ref,
+          detail: request.detail,
+          approver_username: $("ap-user").value,
+          secret: $("ap-secret").value,
+          reason: $("ap-reason").value
+        }).then(function (r) {
+          S.busy = false;
+          $("ap-secret").value = "";
+
+          if (r.ok) {
+            finish(r.token || "");
+            closeDialog(d);
+          } else {
+            $("ap-err").textContent = r.error || "Not approved.";
+            $("ap-secret").focus();
+          }
+        }).catch(function () {
+          S.busy = false;
+          $("ap-err").textContent = "Could not contact the approval service.";
+        });
+      };
+
+      $("ap-ok").onclick = go;
+      $("ap-cancel").onclick = function () {
+        closeDialog(d);
+      };
+
+      d.onKey = function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          go();
+          return true;
+        }
+        return false;
+      };
+    }
+
+    var remoteMode = "email";
+    function remoteApproval(reason) {
+      if (S.busy) return;
+      S.busy = true;
+
+      api("POST", "/api/pos/remote-action/request/", {
+        action: request.action,
+        object_ref: request.object_ref,
+        detail: request.detail || {},
+        reason: reason || "",
+        mode: remoteMode
+      }).then(function (r) {
+        S.busy = false;
+
+        if (!r.ok) {
+          $("ap-remote-err").textContent =
+            r.error || "Could not send the remote approval request.";
+          return;
+        }
+
+        $("ap-remote-status").textContent =
+          "Request sent. Waiting for the manager to approve or reject it.";
+        $("ap-remote-send").disabled = true;
+        pollRemote();
+      }).catch(function () {
+        S.busy = false;
+        $("ap-remote-err").textContent =
+          "Could not contact the remote approval service.";
+      });
+    }
+
+    function pollRemote() {
+      if (cancelled || finished) return;
+
+      api("GET", "/api/pos/remote-action/status/").then(function (r) {
+        if (cancelled || finished) return;
+
+        if (!r.ok) {
+          $("ap-remote-status").textContent =
+            r.error || "Could not check approval status.";
+          return;
+        }
+
+        if (r.status === "APPROVED" && r.approval_token) {
+          finish(r.approval_token);
+          closeDialog(remoteDialog);
+          return;
+        }
+
+        if (r.status === "REJECTED" || r.status === "EXPIRED" ||
+            r.status === "FAILED") {
+          $("ap-remote-status").textContent =
+            r.message || "The remote approval was not granted.";
+          $("ap-remote-send").disabled = false;
+          return;
+        }
+
+        $("ap-remote-status").textContent =
+          r.message || "Waiting for the manager...";
+        window.setTimeout(pollRemote, 2000);
+      }).catch(function () {
+        if (!cancelled && !finished) {
+          $("ap-remote-status").textContent =
+            "Connection interrupted. Checking again...";
+          window.setTimeout(pollRemote, 3000);
+        }
+      });
+    }
+
+    var choiceDialog = openDialog(
+      '<h2>Supervisor authorization</h2>' +
+      '<p class="note">' +
+      esc(request.label || ACTION_LABEL[request.action] || request.action) +
+      '</p>' +
+      '<p>Choose how this action will be authorized.</p>' +
+      '<label>Reason for approval (optional)</label>' +
+      '<input id="ap-choice-reason" autocomplete="off">' +
+      '<div class="btns">' +
+      '<button class="ghost" id="ap-choice-cancel" type="button">Cancel</button>' +
+      '<button class="ghost" id="ap-physical" type="button">Physical approval</button>' +
+      '<button class="ghost" id="ap-terminal" type="button">Owner at another terminal</button>' +
+      '<button id="ap-remote" type="button">Remote email approval</button>' +
+      '</div>',
+      {
+        onClose: function () {
+          if (!choiceClosing && !finished) finish(null);
+        }
+      }
+    );
+    function closeChoice() {
+      choiceClosing = true;
+      closeDialog(choiceDialog, false);
+      choiceClosing = false;
+    }
+
+    $("ap-choice-cancel").onclick = function () {
+      closeDialog(choiceDialog);
+    };
+
+    $("ap-physical").onclick = function () {
+      closeChoice();
+      physicalApproval();
+    };
+
+    $("ap-terminal").onclick = function () {
+      var reason = $("ap-choice-reason").value;
+      remoteMode = "terminal";
+      closeChoice();
+      remoteDialog = openDialog(
+        '<h2>Owner terminal authorization</h2>' +
+        '<p class="note">The request will appear on the registered owner account while the owner is signed in on another terminal. Keep this screen open.</p>' +
+        '<p id="ap-remote-status">Sending request...</p>' +
+        '<div class="err" id="ap-remote-err"></div>' +
+        '<div class="btns"><button class="ghost" id="ap-remote-cancel" type="button">Cancel</button><button id="ap-remote-send" type="button" disabled>Request sent</button></div>',
+        { onClose: function () { cancelled = true; if (!finished) finish(null); } }
+      );
+      $("ap-remote-cancel").onclick = function () { closeDialog(remoteDialog); };
+      remoteApproval(reason);
+    };
+
+    $("ap-remote").onclick = function () {
+      var reason = $("ap-choice-reason").value;
+      remoteMode = "email";
+      closeChoice();
+
+      remoteDialog = openDialog(
+        '<h2>Remote manager approval</h2>' +
+        '<p class="note">An approval request will be sent to the configured manager email. Keep this screen open while waiting.</p>' +
+        '<p id="ap-remote-status">Sending request...</p>' +
+        '<div class="err" id="ap-remote-err"></div>' +
+        '<div class="btns">' +
+        '<button class="ghost" id="ap-remote-cancel" type="button">Cancel</button>' +
+        '<button id="ap-remote-send" type="button" disabled>Request sent</button>' +
+        '</div>',
+        {
+          onClose: function () {
+            cancelled = true;
+            if (!finished) finish(null);
+          }
+        }
+      );
+
+      $("ap-remote-cancel").onclick = function () {
+        closeDialog(remoteDialog);
+      };
+
+      remoteApproval(reason);
+    };
+
+    var remoteDialog = null;
+  });
+}
+  function act(url, body, opts) {
+    opts = opts || {};
+    return api("POST", url, body).then(function (r) {
+      if (r.ok || r.approval_required == null) return r;
+      return askApproval(r.approval_required).then(function (token) {
+        if (token === null) return { ok: false, cancelled: true, error: "Cancelled: not authorized." };
+        var b2 = {}; for (var k in body) b2[k] = body[k]; b2.approval_token = token;
+        return api("POST", url, b2);
+      });
+    }).then(function (r) {
+      if (r.ok && r.cart) setCart(r.cart, r.added);
+      else if (!r.ok) say(r.error || "Something went wrong.", "err");
+      return r;
+    });
+  }
+
+  /* ---------- cart actions ---------- */
+  function addCode(raw) {
+    raw = (raw || "").trim(); if (!raw) return;
+    var qty = 1, code = raw, m = raw.match(/^(\d{1,4})\s*[*x]\s*(.+)$/i);
+    if (m) { qty = parseInt(m[1], 10); code = m[2]; }
+    say("");
+    S.flyFrom = document.body.classList.contains("quick-mode") ? null : origin($("scan"));
+    api("POST", "/api/catalog/scan/", { code: code }).then(function (r) {
+      if (!r.ok) {
+        say(r.error || "Code not found.", "err");
+        if (r.add_url) {
+          var a = document.createElement("a");
+          a.href = r.add_url; a.textContent = " Add this product"; a.style.textDecoration = "underline";
+          $("msg").appendChild(a);
+        }
+        return;
+      }
+      if (r.external_import) { say(r.message || "Product saved for manager setup.", "err"); return; }
+      if (r.item.pack) { addCodeToCart(code, qty); return; }
+      chooseSellingUnit(r.item, qty, code);
+    });
+  }
+  function addedMessage(r) {
+    if (r.ok) {
+      fly();
+      var it = selItem();
+      if (it) say("Added: " + it.name + (it.selling_unit ? " · " + it.selling_unit + " · " + fmt(it.total_volume_ml) + " ml" : "") +
+        "  x" + it.quantity + "  =  " + fmt(it.line_total), "ok");
+    }
+  }
+  function addCodeToCart(code, qty) {
+    act("/api/sales/cart/add/", { code: code, quantity: qty }).then(addedMessage);
+  }
+  function addBaseProduct(p, qty, code) {
+    var body = code ? { code: code, quantity: qty } : { product_id: p.product_id, quantity: qty };
+    act("/api/sales/cart/add/", body).then(addedMessage);
+  }
+  function chooseSellingUnit(p, qty, code) {
+    api("GET", "/api/catalog/products/" + p.product_id + "/selling-units/").then(function (r) {
+      if (!r.ok) { say(r.error || "Could not load selling units.", "err"); return; }
+      var units = r.units || [];
+      if (!units.length) { addBaseProduct(p, qty, code); return; }
+      var baseName = p.base_unit && p.base_unit.toLowerCase() === "bottle" ? "Full bottle" : "Full " + (p.base_unit || "unit");
+      var choices = '<button type="button" class="su-card" data-su-unit="base" aria-pressed="true">' +
+        pic(p, "su-image") + '<span class="su-name">' + esc(baseName) + '</span><span class="su-detail">' +
+        esc(p.base_unit || "Unit") + '</span><span class="su-price">KES ' + fmt(p.unit_price) + '</span></button>';
+      units.forEach(function (u) {
+        choices += '<button type="button" class="su-card" data-su-unit="' + esc(u.id) + '" aria-pressed="false">' +
+          '<img class="su-image" src="/static/core/unit-glass.svg?v=20261208" alt="" loading="lazy">' +
+          '<span class="su-name">' + esc(u.name) + '</span><span class="su-detail">' + esc(fmt(u.volume_ml)) +
+          ' ml</span><span class="su-price">KES ' + fmt(u.price) + '</span></button>';
+      });
+      var d = openDialog('<h2>' + esc(p.name) + '</h2><p class="note">Choose the selling unit and quantity.</p>' +
+        '<div class="su-options" role="group" aria-label="Selling unit">' + choices + '</div>' +
+        '<label for="su-qty">Quantity</label><input id="su-qty" type="number" min="1" step="1" value="' + esc(qty || 1) + '">' +
+        '<div class="err" id="su-err"></div><div class="btns"><button class="ghost" id="su-cancel" type="button">Cancel (Esc)</button>' +
+        '<button id="su-add" type="button">Add to cart (Enter)</button></div>');
+      var selectedUnit = "base";
+      Array.prototype.forEach.call(d.root.querySelectorAll("[data-su-unit]"), function (card) {
+        card.addEventListener("click", function () {
+          selectedUnit = card.getAttribute("data-su-unit");
+          Array.prototype.forEach.call(d.root.querySelectorAll("[data-su-unit]"), function (option) {
+            option.setAttribute("aria-pressed", option === card ? "true" : "false");
+          });
+        });
+      });
+      var go = function () {
+        var q = $("su-qty").value.trim();
+        if (!/^\d{1,4}$/.test(q) || parseInt(q, 10) < 1) { $("su-err").textContent = "Enter a whole number from 1 to 9999."; return; }
+        closeDialog(d);
+        if (selectedUnit === "base") { addBaseProduct(p, parseInt(q, 10), code); }
+        else {
+          act("/api/sales/cart/add/", { selling_unit_id: parseInt(selectedUnit, 10), quantity: parseInt(q, 10) })
+            .then(addedMessage);
+        }
+      };
+      $("su-add").onclick = go; $("su-cancel").onclick = function () { closeDialog(d); };
+      d.onKey = function (e) {
+        if (e.key !== "Enter") return false;
+        if (e.target && e.target.matches("[data-su-unit]")) {
+          selectedUnit = e.target.getAttribute("data-su-unit");
+          Array.prototype.forEach.call(d.root.querySelectorAll("[data-su-unit]"), function (option) {
+            option.setAttribute("aria-pressed", option === e.target ? "true" : "false");
+          });
+        }
+        e.preventDefault();
+        go();
+        return true;
+      };
+    });
+  }
+  function addProduct(p, qty) {
+    chooseSellingUnit(p, qty || 1, null);
+  }
+  function removeSelected() {
+    var it = selItem(); if (!it) { say("Select a line first (tap it, or Up / Down).", "err"); return; }
+    var go = function () { act("/api/sales/cart/remove/", { item_id: it.id }, { detail: it.name }).then(function (r) { if (r.ok) say("Removed: " + it.name, "ok"); }); };
+    if (S.cfg.owner) confirmBox("Remove " + it.name + " from the sale?", go); else go();
+  }
+  function confirmBox(text, yes) {
+    var d = openDialog('<h2>Please confirm</h2><p class="note">' + esc(text) + '</p><div class="btns"><button class="ghost" id="cf-no" type="button">No (Esc)</button><button id="cf-yes" data-first type="button">Yes (Enter)</button></div>');
+    $("cf-no").onclick = function () { closeDialog(d); };
+    $("cf-yes").onclick = function () { closeDialog(d); yes(); };
+  }
+  function promptBox(title, label, initial, handler, note) {
+    var d = openDialog('<h2>' + esc(title) + '</h2>' + (note ? '<p class="note">' + esc(note) + "</p>" : "") + "<label>" + esc(label) +
+      '</label><input id="pb" data-first autocomplete="off" value="' + esc(initial || "") + '"><div class="err" id="pb-err"></div>' +
+      '<div class="btns"><button class="ghost" id="pb-no" type="button">Cancel (Esc)</button><button id="pb-ok" type="button">OK (Enter)</button></div>');
+    var go = function () { handler($("pb").value, d, function (err) { $("pb-err").textContent = err || ""; }); };
+    $("pb-ok").onclick = go; $("pb-no").onclick = function () { closeDialog(d); };
+    d.onKey = function (e) { if (e.key === "Enter") { e.preventDefault(); go(); return true; } return false; };
+  }
+  function changeQty() {
+    var it = selItem(); if (!it) { say("Select a line first (tap it, or Up / Down).", "err"); return; }
+    promptBox("Quantity: " + it.name, "New quantity", it.quantity, function (v, d, fail) {
+      if (!/^\d+$/.test(v.trim()) || parseInt(v, 10) < 1) { fail("Enter a whole number, 1 or more."); return; }
+      closeDialog(d);
+      act("/api/sales/cart/quantity/", { item_id: it.id, quantity: parseInt(v, 10) }, { detail: it.name + " to " + v });
+    }, "Lowering a quantity removes scanned stock, so it needs a supervisor (unless you are the owner).");
+  }
+  function discount() {
+    var it = selItem(); if (!it) { say("Select a line first (tap it, or Up / Down).", "err"); return; }
+    promptBox("Discount: " + it.name, "Amount (KES) or percent, e.g. 200 or 5%", "", function (v, d, fail) {
+      v = v.trim(); if (!v) { fail("Enter an amount or a percentage."); return; }
+      var body = { item_id: it.id };
+      if (/%$/.test(v)) body.percent = v.replace("%", "").trim(); else body.amount = v;
+      closeDialog(d);
+      act("/api/sales/cart/discount/", body, { detail: it.name + " " + v }).then(function (r) { if (r.ok) say("Discount applied.", "ok"); });
+    }, "Small discounts need nothing more; larger ones need a supervisor (unless you are the owner).");
+  }
+  function changePrice() {
+    var it = selItem(); if (!it) { say("Select a line first (tap it, or Up / Down).", "err"); return; }
+    promptBox("Change price: " + it.name, "New price per unit (KES)", it.unit_price, function (v, d) {
+      closeDialog(d);
+      act("/api/sales/cart/price/", { item_id: it.id, price: v }, { detail: it.name + " to " + v }).then(function (r) { if (r.ok) say("Price changed.", "ok"); });
+    });
+  }
+  function voidSale() {
+    if (!items().length) { say("There is nothing to void.", "err"); return; }
+    var go = function () { act("/api/sales/cart/void/", { reason: "" }, { detail: "whole sale" }).then(function (r) { if (r.ok) { S.sel = -1; say("Sale voided.", "ok"); } }); };
+    confirmBox("Void the whole sale? The items are kept on record.", go);
+  }
+  function approvalMenu() {
+    var opts = [["1", "Remove the selected item", removeSelected], ["2", "Change the selected item's price", changePrice], ["3", "Void the whole sale", voidSale]];
+    var d = openDialog('<h2>Supervisor authorization</h2><p class="note">Press a number. The supervisor is asked for their login next (the owner is not asked).</p><ul class="opts">' +
+      opts.map(function (o) { return "<li><span><kbd>" + o[0] + "</kbd> " + o[1] + "</span></li>"; }).join("") + '</ul><div class="btns"><button class="ghost" id="am-no" type="button" data-first>Close (Esc)</button></div>');
+    $("am-no").onclick = function () { closeDialog(d); };
+    d.onKey = function (e) { var o = opts.filter(function (x) { return x[0] === e.key; })[0]; if (o) { e.preventDefault(); closeDialog(d); o[2](); return true; } return false; };
+  }
+  function customer() {
+    var c = S.cart || {};
+    var d = openDialog('<h2>Customer</h2><p class="note">Type the name. Add a KRA PIN only if the customer needs a tax invoice for their business.</p>' +
+      '<label>Customer name</label><input id="cu-name" data-first autocomplete="off" value="' + esc(c.customer || "") + '">' +
+      '<label>Customer KRA PIN (optional)</label><input id="cu-pin" autocomplete="off" placeholder="A123456789Z" value="' + esc(c.customer_pin || "") + '">' +
+      '<div class="err" id="cu-err"></div><div class="btns"><button class="ghost" id="cu-no" type="button">Cancel (Esc)</button><button id="cu-ok" type="button">Save (Enter)</button></div>');
+    var go = function () {
+      api("POST", "/api/sales/cart/customer/", { name: $("cu-name").value, pin: $("cu-pin").value }).then(function (r) {
+        if (r.ok) { setCart(r.cart); closeDialog(d); } else $("cu-err").textContent = r.error || "Not saved.";
+      });
+    };
+    $("cu-ok").onclick = go; $("cu-no").onclick = function () { closeDialog(d); };
+    d.onKey = function (e) { if (e.key === "Enter") { e.preventDefault(); go(); return true; } return false; };
+  }
+
+  /* ---------- search ---------- */
+  function search() {
+    var results = [], idx = 0, timer = null, offset = 0, hasMore = false, queryVersion = 0, loading = false;
+    var browseMode = window.matchMedia && window.matchMedia("(max-width: 1200px), (pointer: coarse)").matches;
+    var d = openDialog('<div class="dlg-head"><h2>' + (browseMode ? "Choose product" : "Search product") + '</h2><button class="ghost dlg-close" id="sr-close" type="button" ' + (browseMode ? "data-first" : "") + ' aria-label="Close product search">Close</button></div>' +
+      '<p class="note">Tap a product to add it. You can also use Up / Down and Enter. Start with 3* for a quantity.</p>' +
+      '<input id="sr-q" ' + (browseMode ? "" : "data-first") + ' autocomplete="off" placeholder="Filter products (optional)">' +
+      '<ul class="opts" id="sr-list" style="margin-top:10px"></ul><div class="btns" id="sr-more-wrap"></div><div class="err" id="sr-err"></div>');
+    if (browseMode) d.root.classList.add("browse-mode");
+    function selectResult(i) {
+      if (i < 0 || i >= results.length) return;
+      var raw = $("sr-q").value.trim(), m = raw.match(/^(\d{1,4})\s*[*x]/i), p = results[i];
+      closeDialog(d);
+      addProduct(p, m ? parseInt(m[1], 10) : 1);
+    }
+    function paint() {
+      $("sr-list").innerHTML = results.length ? results.map(function (p, i) {
+        return '<li class="' + (i === idx ? "on" : "") + '"><button type="button" class="search-result" data-result="' + i + '">' + pic(p, "search-thumb") + '<span class="search-product"><span>' + esc(p.name) + (p.brand ? " <small>" + esc(p.brand) + "</small>" : "") +
+          (p.code || p.sku ? ' <small>Code: ' + esc(p.code || p.sku) + "</small>" : "") +
+          '</span></span><span>' + fmt(p.unit_price) + ' &middot; stock ' + p.stock + "</span></button></li>";
+      }).join("") : "";
+      Array.prototype.forEach.call($("sr-list").querySelectorAll("[data-result]"), function (button) {
+        button.addEventListener("click", function () { selectResult(Number(button.getAttribute("data-result"))); });
+      });
+      $("sr-more-wrap").innerHTML = hasMore ? '<button type="button" class="ghost" id="sr-more">More products</button>' : "";
+      if ($("sr-more")) $("sr-more").addEventListener("click", function () { query(false); });
+    }
+    function query(reset) {
+      var raw = $("sr-q").value.trim(), m = raw.match(/^(\d{1,4})\s*[*x]\s*(.*)$/i), q = m ? m[2] : raw;
+      if (reset) { offset = 0; results = []; hasMore = false; loading = false; queryVersion++; }
+      if (!q) { results = []; hasMore = false; paint(); return; }
+      if (!reset && loading) return;
+      var version = queryVersion, start = reset ? 0 : offset;
+      var browse = browseMode && !q ? "&browse=1" : "";
+      loading = true;
+      api("GET", "/api/catalog/search/?q=" + encodeURIComponent(q) + "&offset=" + start + browse).then(function (r) {
+        if (version !== queryVersion) return;
+        loading = false;
+        if (r.ok) {
+          results = reset ? r.items : results.concat(r.items);
+          offset = r.next_offset; hasMore = r.has_more; idx = 0; paint();
+          $("sr-err").textContent = results.length ? "" : "No product found.";
+        } else $("sr-err").textContent = r.error || "Could not load products.";
+      });
+    }
+    $("sr-close").addEventListener("click", function () { closeDialog(d); });
+    $("sr-q").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { query(true); }, 180); });
+    d.onKey = function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); if (results.length) { idx = Math.min(results.length - 1, idx + 1); paint(); } return true; }
+      if (e.key === "ArrowUp") { e.preventDefault(); if (results.length) { idx = Math.max(0, idx - 1); paint(); } return true; }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!results.length) { query(); return true; }
+        selectResult(idx); return true;
+      }
+      return false;
+    };
+    if (browseMode) query(true);
+  }
+
+  /* ---------- hold / retrieve ---------- */
+  function hold() {
+    if (!S.cfg.can.hold) { say("You are not allowed to hold sales.", "err"); return; }
+    if (!items().length) { say("There is nothing to hold.", "err"); return; }
+    promptBox("Hold this sale", "Label (optional, e.g. customer name)", "", function (v, d) {
+      closeDialog(d);
+      api("POST", "/api/sales/cart/hold/", { label: v }).then(function (r) { if (r.ok) { setCart(r.cart); S.sel = -1; updateHeld(); say("Sale held. Tap Retrieve to bring it back.", "ok"); } else say(r.error, "err"); });
+    });
+  }
+  function retrieve() {
+    if (!S.cfg.can.hold) { say("You are not allowed to retrieve sales.", "err"); return; }
+    api("GET", "/api/sales/held/").then(function (r) {
+      if (!r.ok) { say(r.error, "err"); return; }
+      pickList("Held sales", r.held, function (h) { return esc(h.label || "Sale #" + h.id) + " <small>" + h.items + " items &middot; " + esc(h.cashier) + "</small>"; },
+        function (h) { return fmt(h.total); }, "No held sales.", function (h) {
+          api("POST", "/api/sales/held/resume/", { sale_id: h.id }).then(function (x) { if (x.ok) { setCart(x.cart); updateHeld(); say("Sale resumed.", "ok"); } else say(x.error, "err"); });
+        });
+    });
+  }
+  function pickList(title, rows, left, right, emptyText, choose) {
+    var idx = 0;
+    var d = openDialog("<h2>" + esc(title) + '</h2><ul class="opts" id="pl"></ul><div class="err" id="pl-e"></div><div class="btns"><button class="ghost" id="pl-no" type="button" data-first>Close (Esc)</button></div>');
+    function paint() {
+      $("pl").innerHTML = rows.length ? rows.map(function (x, i) {
+        return '<li class="' + (i === idx ? "on" : "") + '"><button type="button" class="pick-result" data-pick-index="' + i +
+          '"><span>' + left(x) + "</span><span>" + right(x) + "</span></button></li>";
+      }).join("")
+        : '<li class="off"><span>' + esc(emptyText) + "</span></li>";
+    }
+    paint();
+    $("pl").addEventListener("click", function (e) {
+      var button = e.target.closest("[data-pick-index]");
+      if (!button) return;
+      var row = rows[Number(button.getAttribute("data-pick-index"))];
+      if (!row) return;
+      closeDialog(d);
+      choose(row);
+    });
+    $("pl-no").onclick = function () { closeDialog(d); };
+    d.onKey = function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); idx = Math.min(rows.length - 1, idx + 1); paint(); return true; }
+      if (e.key === "ArrowUp") { e.preventDefault(); idx = Math.max(0, idx - 1); paint(); return true; }
+      if (e.key === "Enter" && rows.length) { e.preventDefault(); var row = rows[idx]; closeDialog(d); choose(row); return true; }
+      return false;
+    };
+  }
+
+  /* ---------- payment and completion ---------- */
+  function cents(x) { return Math.round(Number(x) * 100); }
+  function money(c) { return fmt(c / 100); }
+  function tender() {
+    var tot = cents(S.cart.total);
+    if (S.tender && S.tender.total !== tot) { S.tenderReset = S.tender.mpesa.length > 0 || S.tender.cashC > 0; S.tender = null; }
+    if (!S.tender) S.tender = { total: tot, mpesa: [], cashC: 0 };
+    return S.tender;
+  }
+  function leftC() {
+    var t = tender(), paid = t.cashC;
+    t.mpesa.forEach(function (p) { paid += p.c; });
+    return t.total - paid;
+  }
+  function cardNotReady() {
+    say("Card payments are not connected on this till yet. Use Cash or M-PESA, or ask the manager.", "err");
+  }
+  function payment() {
+    var c = S.cart; if (!c || !items().length) { say("The sale is empty. Scan a product first.", "err"); return; }
+    var t = tender(), ms = S.cfg.payment_methods, staged = t.mpesa.length > 0 || t.cashC > 0, info = "";
+    if (S.tenderReset) { info = '<p class="err">The sale changed, so the part payments were cleared. Start again.</p>'; S.tenderReset = false; }
+    if (staged) {
+      info += '<ul class="opts" style="margin-bottom:10px">' +
+        t.mpesa.map(function (p) { return "<li><span>M-PESA " + esc(p.receipt || "") + "</span><span>" + money(p.c) + "</span></li>"; }).join("") +
+        (t.cashC ? "<li><span>Cash taken</span><span>" + money(t.cashC) + "</span></li>" : "") +
+        '<li class="on"><span><b>Still to pay</b></span><span><b>' + money(leftC()) + "</b></span></li></ul>";
+    } else {
+      info += '<p class="note">Paying with both cash and M-PESA? Choose one first. What is left comes back to this list.</p>';
+    }
+    var d = openDialog('<h2>Payment method</h2><div class="grandlbl">Total payable (KES)</div><div class="grand" style="text-align:left">' + money(t.total) + "</div>" + info +
+      '<ul class="opts">' + ms.map(function (m, i) {
+      return '<li class="pay-option ' + (m.enabled ? "on" : "off") + '"><button type="button" class="pay-method" data-payment-index="' + i +
+        '"' + (m.enabled ? "" : " disabled") + ' aria-label="Choose ' + esc(m.label) + ' payment"><span class="pm-label">' + pmIcon(m.code) + '<b>' + (i + 1) + ". " + esc(m.label) +
+        '</b></span><span><span class="method-desktop">' + (m.enabled ? "Press " + (i + 1) : "Not available") +
+        '</span><span class="method-touch">' + (m.enabled ? "Tap to choose" : "Not available") + "</span></span></button></li>";
+    }).join("") + '</ul><div class="btns">' + (staged ? '<button class="ghost" id="py-clr" type="button">Start over (C)</button>' : "") +
+      '<button class="ghost" id="py-no" type="button">Back (Esc)</button><button id="py-ok" data-first type="button">Cash (Enter)</button></div>');
+    function pick(i) {
+      var m = ms[i]; if (!m || !m.enabled) return;
+      closeDialog(d, false);
+      var code = String(m.code || "").toUpperCase();
+      if (code === "MPESA") mpesa();
+      else if (code === "CARD") cardNotReady();
+      else complete();
+      if (!S.stack.length) focusScan();
+    }
+    function clear() {
+      S.tender = null; closeDialog(d, false); payment();
+      if (!S.stack.length) focusScan();
+    }
+    Array.prototype.forEach.call(d.root.querySelectorAll("[data-payment-index]"), function (button) {
+      button.addEventListener("click", function () { pick(Number(button.getAttribute("data-payment-index"))); });
+    });
+    $("py-ok").onclick = function () { pick(0); }; $("py-no").onclick = function () { closeDialog(d); };
+    if ($("py-clr")) $("py-clr").onclick = clear;
+    d.onKey = function (e) {
+      if (e.key === "Enter") { e.preventDefault(); pick(0); return true; }
+      if (staged && (e.key === "c" || e.key === "C")) { e.preventDefault(); clear(); return true; }
+      if (/^[1-9]$/.test(e.key)) { e.preventDefault(); pick(Number(e.key) - 1); return true; }
+      return false;
+    };
+  }
+  function finish(cashTendered, d, onErr) {
+    if (S.busy) return;
+    var t = tender(), body = { mpesa_ids: t.mpesa.map(function (p) { return p.id; }) };
+    if (cashTendered != null) body.cash_tendered = Number(cashTendered).toFixed(2);
+    S.busy = true;
+    function handle(r) {
+      S.busy = false;
+      if (!r.ok) {
+        if (r.approval_required) {
+          askApproval(r.approval_required).then(function (token) {
+            if (token === null) { onErr("Cancelled: supervisor approval was not given."); return; }
+            var approvedBody = {}; for (var k in body) approvedBody[k] = body[k];
+            approvedBody.approval_token = token;
+            S.busy = true;
+            api("POST", "/api/sales/checkout/", approvedBody).then(handle);
+          });
+          return;
+        }
+        var msg = r.error || "Could not complete the sale.";
+        if (/already been used|not found/i.test(msg)) { t.mpesa = []; msg += " The M-PESA payments were cleared. Choose them again."; }
+        onErr(msg); if (/stock/i.test(msg)) refresh();
+        return;
+      }
+      if (d && S.stack.indexOf(d) >= 0) closeDialog(d);
+      saleDone(r);
+    }
+    api("POST", "/api/sales/checkout/", body).then(handle);
+  }
+  function saleDone(r) {
+    S.tender = null; setCart(r.cart); S.sel = -1; S.lastSale = r.sale_id;
+    var change = Number(r.change);
+    if (Number(r.cash) > 0) {
+      var t = $("totals"); t.className = "panel done";
+      $("t-total").textContent = fmt(change); document.querySelector("#totals .grandlbl").textContent = "Change due (KES)";
+      setTimeout(function () { document.querySelector("#totals .grandlbl").textContent = "Total payable (KES)"; if (!items().length) { $("t-total").textContent = "0.00"; t.className = "panel"; } }, 6000);
+    }
+    var how = [];
+    if (Number(r.mpesa) > 0) how.push("M-PESA " + fmt(r.mpesa) + (r.references && r.references.length ? " (" + r.references.join(", ") + ")" : ""));
+    if (Number(r.cash) > 0) how.push("Cash " + fmt(r.cash));
+    var note = "Sale " + r.number + " complete. Paid by " + how.join(" + ") + "." + (change > 0 ? " Change " + fmt(change) + "." : "") + (r.customer ? " Customer: " + r.customer + "." : "");
+    if (r.etims === "SUBMITTED") note += " eTIMS signed.";
+    else if (r.etims === "PENDING") note += " eTIMS signature pending (will retry). " + (r.etims_note || "");
+    else if (r.etims === "REJECTED") note += " eTIMS REJECTED: tell the manager. " + (r.etims_note || "");
+    say(note, r.etims === "REJECTED" ? "err" : "ok");
+    if (document.body.classList.contains("quick-mode")) queryQuick(true); else quickResults = [];
+    printSale(r.sale_id, false);
+  }
+  function mpesa() {
+    var t = tender(), rows = [], idx = 0, poller = null, stkTimer = null, pullTimer = null, pulling = false, codeFilter = "", mcfg = S.cfg.mpesa || {};
+    var left0 = leftC(); if (left0 <= 0) { say("Nothing is left to pay.", "err"); return; }
+    var whole = left0 % 100 === 0 ? String(left0 / 100) : (left0 / 100).toFixed(2);
+    var d = openDialog('<h2 class="pm-label">' + PM_ICON.MPESA + 'M-PESA payment</h2><div class="grandlbl">' + (left0 === t.total ? "Total payable" : "Still to pay") + ' (KES)</div><div class="grand" style="text-align:left">' + money(left0) + "</div>" +
+      (mcfg.till_capture ? "" : '<p class="err">M-PESA capture is not set up on this shop yet. Ask the manager.</p>') +
+      '<ul class="opts" id="mp-list"></ul>' +
+      '<div class="note" id="mp-sync"></div>' +
+      '<div class="btns" style="justify-content:flex-start"><button class="ghost" id="mp-pull" type="button">Get latest payments</button></div>' +
+      '<label for="mp-code">Or find it by M-PESA code</label>' +
+      '<input id="mp-code" autocomplete="off" autocapitalize="characters" maxlength="14" placeholder="e.g. SGL1ABC23D or ABC23D">' +
+      '<div class="btns" style="justify-content:flex-start"><button class="ghost" id="mp-code-find" type="button">Search M-PESA code</button></div>' +
+      '<div class="note" id="mp-found"></div>' +
+      "<label>Or send a payment request to the customer's phone</label>" +
+      '<input id="mp-phone" inputmode="tel" autocomplete="off" placeholder="0712 345 678"' + (mcfg.stk ? "" : " disabled") + ">" +
+      '<label>Amount to request (KES, whole shillings)</label><input id="mp-amt" inputmode="decimal" autocomplete="off" value="' + whole + '"' + (mcfg.stk ? "" : " disabled") + ">" +
+      '<div class="btns" style="justify-content:flex-start"><button id="mp-send-stk" type="button"' + (mcfg.stk ? "" : " disabled") + '>Send STK push</button></div>' +
+      '<div class="note" id="mp-stk">' + (mcfg.stk ? "" : "Phone requests are not set up. The customer can still pay the Till.") + "</div>" +
+      '<div class="err" id="mp-err"></div>' +
+      '<div class="btns"><button class="ghost" id="mp-no" type="button">Back (Esc)</button><button id="mp-ok" data-first type="button">Use selected payment (Enter)</button></div>');
+    function alive() { return S.stack.indexOf(d) >= 0; }
+    function staged(id) { return t.mpesa.some(function (p) { return p.id === id; }); }
+    function cleanCode(v) { return String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(); }
+    function visible() {
+      return rows.filter(function (p) {
+        if (staged(p.id)) return false;
+        if (!codeFilter) return true;
+        var r = String(p.receipt).toUpperCase(); return r.length >= codeFilter.length && r.slice(-codeFilter.length) === codeFilter;
+      });
+    }
+    function usable(p) { return cents(p.amount) <= leftC(); }
+    function paint() {
+      var ul = $("mp-list"); if (!ul) return;
+      var v = visible();
+      if (!v.length) {
+        ul.innerHTML = '<li class="off"><span>' + (codeFilter ? "No payment ending in " + esc(codeFilter) + " on the list. Press Enter to search for it." : "Waiting for a payment of up to " + money(leftC()) + "...") + "</span><span></span></li>";
+        return;
+      }
+      ul.innerHTML = v.map(function (p, i) {
+        var ok = usable(p), label = (p.name ? esc(p.name) : "Name not provided") + (p.who ? " " + esc(p.who) : "") + " | " + esc(p.receipt) + " | " + esc(p.time);
+        var right = fmt(Number(p.amount)) + (!ok ? " (more than the balance)" : cents(p.amount) === leftC() ? "" : " (part payment)");
+        return '<li class="' + (ok ? "on" : "off") + '"' + (i === idx ? ' style="outline:1px solid var(--line-strong)"' : "") + "><span>" + label + "</span><span>" + right + "</span></li>";
+      }).join("");
+    }
+    function poll() {
+      api("GET", "/api/sales/mpesa/recent/").then(function (r) {
+        if (!r.ok || !alive()) return;
+        rows = r.payments || [];
+        var v = visible(), best = -1;
+        v.forEach(function (p, i) { if (best < 0 && cents(p.amount) === leftC()) best = i; });
+        if (best < 0) v.forEach(function (p, i) { if (best < 0 && usable(p)) best = i; });
+        if (idx >= v.length || !usable(v[idx])) idx = best >= 0 ? best : 0;
+        paint();
+      });
+    }
+    function pull(manual) {
+      if (pulling) return; pulling = true;
+      var b = $("mp-pull"), el = $("mp-sync"); if (manual && b) b.disabled = true;
+      if (manual && el) el.textContent = "Checking the online server...";
+      api("POST", "/api/sales/mpesa/pull/", { manual: !!manual }).then(function (r) {
+        pulling = false; if (b) b.disabled = false; if (!alive()) return;
+        var st = r.status || {}, tail = st.last_ok ? " Last successful check: " + st.last_ok + "." : "";
+        if (!r.ok) el.textContent = (r.error || "Could not check the online server.") + tail;
+        else if (r.checked) el.textContent = "Checked the online server just now: " + (r.new ? r.new + " new payment" + (r.new === 1 ? "." : "s.") : "nothing new.");
+        else if (manual) el.textContent = "Checked a moment ago." + tail;
+        poll();
+      });
+    }
+    function find() {
+      var code = cleanCode($("mp-code").value), out = $("mp-found"), er = $("mp-err");
+      out.textContent = ""; er.textContent = "";
+      if (code.length < 4) { er.textContent = "Type at least 4 characters of the M-PESA code."; return; }
+      out.textContent = "Searching...";
+      api("GET", "/api/sales/mpesa/find/?code=" + encodeURIComponent(code)).then(function (r) {
+        if (!alive()) return; out.textContent = "";
+        if (!r.ok) { er.textContent = r.error || "Could not search."; return; }
+        codeFilter = code;
+        (r.payments || []).forEach(function (p) { if (!rows.some(function (x) { return x.id === p.id; })) rows.unshift(p); });
+        var v = visible(); idx = 0; paint();
+        if (v.length === 1) out.textContent = "Found it. Press Use selected payment (Enter).";
+        else if (v.length > 1) out.textContent = v.length + " payments end with that code. Choose the right one.";
+        else if ((r.used || []).length) { var u = r.used[0]; er.textContent = "That payment (" + u.receipt + ", " + fmt(Number(u.amount)) + ") was already used on sale " + (u.sale || "") + " at " + u.time + "."; }
+        else if ((r.set_aside || []).length) er.textContent = "That payment was set aside by the manager and cannot be used here. Ask the manager.";
+        else er.textContent = (r.pull_error ? r.pull_error + " " : "") + "No confirmed payment with that code has reached this system yet. Press Get latest payments and try again in a minute. If it never appears, ask the manager to check Reconciliation.";
+      });
+    }
+    function take(id, c, receipt) {
+      if (S.busy) return;
+      if (c > leftC()) { $("mp-err").textContent = "That payment is more than what is left to pay (" + money(leftC()) + "). Overpayments come in the next update."; return; }
+      t.mpesa.push({ id: id, c: c, receipt: receipt });
+      if (leftC() === 0) {
+        finish(t.cashC ? t.cashC / 100 : null, d, function (msg) { var er = $("mp-err"); if (er) er.textContent = msg; t.mpesa.pop(); if (alive()) poll(); });
+      } else { closeDialog(d); payment(); }
+    }
+    function sendStk() {
+      var phone = $("mp-phone").value.trim(); if (!phone) return;
+      $("mp-err").textContent = ""; $("mp-stk").textContent = "Sending request...";
+      api("POST", "/api/sales/mpesa/stk/", { phone: phone, amount: $("mp-amt").value.trim() }).then(function (r) {
+        if (!alive()) return;
+        if (!r.ok) { $("mp-stk").textContent = ""; $("mp-err").textContent = r.error || "Could not send the request."; return; }
+        $("mp-stk").textContent = "Request sent. Ask the customer to enter their M-PESA PIN...";
+        clearInterval(stkTimer);
+        stkTimer = setInterval(function () {
+          api("GET", "/api/sales/mpesa/stk/" + r.stk_id + "/").then(function (s) {
+            if (!alive() || !s.ok) return;
+            if (s.status === "CONFIRMED" && s.transaction_id) { clearInterval(stkTimer); $("mp-stk").textContent = ""; take(s.transaction_id, cents(s.amount), s.receipt); }
+            else if (s.status === "FAILED" || s.status === "EXPIRED") {
+              clearInterval(stkTimer); $("mp-stk").textContent = "";
+              $("mp-err").textContent = (s.status === "EXPIRED" ? "The customer did not answer. " : "") + (s.message || "The payment did not go through.");
+            }
+          });
+        }, 2500);
+      });
+    }
+    d.onClose = function () { clearInterval(poller); clearInterval(stkTimer); clearInterval(pullTimer); };
+    poller = setInterval(poll, 3000); poll(); paint();
+    pull(false); pullTimer = setInterval(function () { pull(false); }, 15000);
+    $("mp-pull").onclick = function () { pull(true); };
+    $("mp-code-find").onclick = find;
+    $("mp-send-stk").onclick = sendStk;
+    $("mp-code").addEventListener("input", function () { codeFilter = cleanCode(this.value); idx = 0; $("mp-found").textContent = ""; paint(); });
+    $("mp-no").onclick = function () { closeDialog(d); };
+    $("mp-ok").onclick = function () {
+      var p = visible()[idx];
+      if (p && usable(p)) take(p.id, cents(p.amount), p.receipt);
+      else $("mp-err").textContent = "No payment of up to KES " + money(leftC()) + " has arrived yet.";
+    };
+    d.onKey = function (e) {
+      var n = visible().length;
+      if (e.key === "ArrowDown") { e.preventDefault(); idx = Math.max(0, Math.min(n - 1, idx + 1)); paint(); return true; }
+      if (e.key === "ArrowUp") { e.preventDefault(); idx = Math.max(0, idx - 1); paint(); return true; }
+      if (e.key === "Enter") { e.preventDefault(); var ae = document.activeElement; if (ae === $("mp-code")) find(); else if (ae === $("mp-phone") || ae === $("mp-amt")) sendStk(); else $("mp-ok").onclick(); return true; }
+      return false;
+    };
+  }
+  function complete() {
+    var c = S.cart; if (!c || !items().length) { say("The sale is empty. Scan a product first.", "err"); return; }
+    var t = tender(), due = leftC(), partly = due < t.total;
+    if (due <= 0) { say("Nothing is left to pay.", "err"); return; }
+    var d = openDialog('<h2 class="pm-label">' + PM_ICON.CASH + 'Cash payment</h2>' + (partly ? '<p class="note">Sale total ' + money(t.total) + ". Already paid " + money(t.total - due) + ".</p>" : "") +
+      '<div class="grandlbl">' + (partly ? "Cash still to pay" : "Total payable") + ' (KES)</div><div class="grand" style="text-align:left">' + money(due) + "</div>" +
+      '<label>Cash received (KES)</label><input id="cp-in" data-first inputmode="decimal" autocomplete="off" value="' + (due / 100).toFixed(2) + '">' +
+      '<div class="tot" style="margin-top:10px"><span>Change</span><b id="cp-ch" style="color:var(--text);font-size:22px">0.00</b></div><div class="err" id="cp-err"></div>' +
+      '<div class="btns"><button class="ghost" id="cp-no" type="button">Back (Esc)</button><button id="cp-ok" type="button">Complete sale (Enter)</button></div>');
+    var inp = $("cp-in");
+    function val() { var v = parseFloat(inp.value.replace(/,/g, "")); return isFinite(v) && v > 0 ? cents(v) : 0; }
+    function calc() { var v = val(); $("cp-ch").textContent = v >= due ? money(v - due) : "-"; }
+    inp.addEventListener("input", calc); calc();
+    var go = function () {
+      var v = val(); if (!v) { $("cp-err").textContent = "Enter the cash received."; return; }
+      if (v >= due) { finish((t.cashC + v) / 100, d, function (msg) { $("cp-err").textContent = msg; }); return; }
+      confirmBox("Cash " + money(v) + " is less than the " + money(due) + " still to pay. Take it as a part payment and collect the rest by M-PESA?", function () {
+        t.cashC += v; closeDialog(d); payment();
+      });
+    };
+    $("cp-ok").onclick = go; $("cp-no").onclick = function () { closeDialog(d); };
+    d.onKey = function (e) { if (e.key === "Enter") { e.preventDefault(); go(); return true; } return false; };
+  }
+
+  /* ---------- receipts ---------- */
+  function printLines(r, done) {
+    if (r.print_job_id) {
+      var token = ++printWatch, checks = 0;
+      function checkJob() {
+        if (token !== printWatch) return;
+        api("GET", "/api/sales/receipt/jobs/" + r.print_job_id + "/").then(function (job) {
+          if (!job.ok) { say(job.error || "Could not check the server printer.", "err"); return; }
+          if (job.status === "PRINTED") { say(done, "ok"); return; }
+          if (job.status === "FAILED") { say("Shared printer failed: " + (job.error || "Ask the manager to check the printer."), "err"); return; }
+          if (++checks >= 20) { say("Receipt is queued for the shared printer. It is still processing.", "ok"); return; }
+          setTimeout(checkJob, 1000);
+        });
+      }
+      say("Receipt queued for the shared printer...", "ok");
+      checkJob();
+      return;
+    }
+    var mm = r.paper_mm === 58 ? 58 : 80, font = mm === 58 ? 11 : 10;
+    var html = "<!doctype html><html><head><meta charset=utf-8><style>@page{size:" + mm + "mm auto;margin:0}html,body{width:" + mm + "mm;margin:0 auto;background:#fff;color:#000}" +
+      "pre{margin:0;padding:2mm;width:" + (mm - 4) + "mm;font:" + font + "px/1.25 'Courier New',monospace;white-space:pre-wrap}" +
+      "svg{display:block;width:32mm;height:32mm;margin:2mm auto}" +
+      "img.logo{display:block;width:auto;height:18mm;max-width:calc(" + mm + "mm - 4mm);object-fit:contain;margin:0 auto 1mm}</style></head><body>" +
+      '<img class="logo" alt="" src="' + location.origin + LOGO_PRINT + '"><pre>' + esc(r.lines.join("\n")) + "</pre>" + (r.qr_svg || "") + "</body></html>";
+    var f = $("printframe"); f.onload = function () { f.onload = null; try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { say("The printer did not start.", "err"); } focusScan(); };
+    f.srcdoc = html;
+    say(r.desktop_print ? "Sending receipt to the local printer..." : done, "ok");
+  }
+  function printSale(id, dup) {
+    var call = dup ? api("POST", "/api/sales/receipt/" + id + "/reprint/", {}) : api("GET", "/api/sales/receipt/" + id + "/");
+    call.then(function (r) {
+      if (!r.ok) { say(r.error || "Could not print.", "err"); return; }
+      var destination = r.print_job_id ? "the shared printer" : "the local printer";
+      printLines(r, dup ? "Duplicate receipt sent to " + destination + "." : "Receipt sent to " + destination + ".");
+    });
+  }
+  function printRefund(id) {
+    api("POST", "/api/sales/refund/" + id + "/receipt/", {}).then(function (r) {
+      if (!r.ok) { say(r.error || "Could not print the refund slip.", "err"); return; }
+      printLines(r, r.duplicate ? "Duplicate refund slip sent to the printer." : "Refund slip sent to the printer.");
+    });
+  }
+  function printMenu() {
+    api("GET", "/api/sales/mine/").then(function (r) {
+      if (!r.ok) { say(r.error, "err"); return; }
+      pickList("Print a receipt", r.sales, function (s) { return esc(s.number) + " <small>" + (s.printed ? "already printed: reprint is marked DUPLICATE" : "original not printed yet") + "</small>"; },
+        function (s) { return fmt(s.total); }, "No completed sales on this shift yet.", function (s) {
+          if (!s.printed) printSale(s.id, false);
+          else if (S.cfg.can.reprint) printSale(s.id, true);
+          else say("The original was already printed. Ask a supervisor or the owner for a reprint.", "err");
+        });
+    });
+  }
+  function shiftSummary() {
+    api("GET", "/api/sales/shift/summary/").then(function (r) {
+      if (!r.ok) { say(r.error, "err"); return; }
+      var s = r.shift;
+      var d = openDialog("<h2>Shift summary</h2>" + '<div class="keys"><span>Sales made</span><b>' + s.sales_count + "</b><span>Sales total</span><b>" + fmt(s.sales_total) +
+        "</b><span>Cash sales</span><b>" + fmt(s.cash_sales) + "</b><span>M-PESA sales</span><b>" + fmt(s.mpesa_sales) + "</b><span>Opening float</span><b>" + fmt(s.opening_float) + "</b><span>Expected cash in drawer</span><b>" + fmt(s.cash_in_drawer_expected) +
+        '</b></div><p class="note" style="margin-top:10px">End of your shift? Close it to count the drawer. Complete or void any sale in progress first.</p><div class="btns"><button class="ghost" id="ss-close" type="button">Close shift and count cash (C)</button><button id="ss-ok" data-first type="button">Close window (Enter)</button></div>');
+      $("ss-ok").onclick = function () { closeDialog(d); };
+      $("ss-close").onclick = function () { location.href = "/pos/cashup/"; };
+      d.onKey = function (e) {
+        if (e.key === "Enter") { e.preventDefault(); closeDialog(d); return true; }
+        if (e.key === "c" || e.key === "C") { e.preventDefault(); location.href = "/pos/cashup/"; return true; }
+        return false;
+      };
+    });
+  }
+  function help() {
+    var rows = Object.keys(S.cfg.actions).map(function (a) { return "<kbd>" + esc(S.cfg.shortcuts[a]) + "</kbd><span>" + esc(S.cfg.actions[a]) + "</span>"; }).join("");
+    var d = openDialog('<h2>Keyboard guide</h2><div class="keys">' + rows +
+      "<kbd>Up / Down</kbd><span>Choose a line in the cart</span><kbd>Delete</kbd><span>Remove the chosen line (needs a supervisor)</span><kbd>Enter</kbd><span>Confirm</span>" +
+      '<kbd>Esc</kbd><span>Close a window (never approves or skips anything)</span><kbd>3*code</kbd><span>Scan 3 of a product: type 3*, then the code</span>' +
+      '<kbd>Ctrl+Alt+L</kbd><span>Lock this till and put the computer to sleep</span><kbd>Alt+T</kbd><span>Switch between light and dark themes</span></div>' +
+      '<div class="btns"><button id="hp-ok" data-first type="button">Close (Enter)</button></div>');
+    $("hp-ok").onclick = function () { closeDialog(d); };
+    d.onKey = function (e) { if (e.key === "Enter") { e.preventDefault(); closeDialog(d); return true; } return false; };
+  }
+
+  /* ---------- refunds ---------- */
+  function refundMenu() {
+    if (!S.cfg.can.refund) { say("You are not allowed to start refunds.", "err"); return; }
+    var d = openDialog('<h2>Refunds</h2><ul class="opts"><li class="on"><span>1. New refund</span><span>press 1</span></li>' +
+      '<li class="on"><span>2. Waiting for approval / to pay back</span><span>press 2</span></li></ul>' +
+      '<div class="btns"><button class="ghost" id="rf-no" type="button" data-first>Back (Esc)</button></div>');
+    $("rf-no").onclick = function () { closeDialog(d); };
+    d.onKey = function (e) {
+      if (e.key === "1") { e.preventDefault(); closeDialog(d); refundFind(); return true; }
+      if (e.key === "2") { e.preventDefault(); closeDialog(d); refundList(); return true; }
+      return false;
+    };
+  }
+  function refundFind() {
+    promptBox("New refund", "Receipt number (the last 4 or more characters)", "", function (v, d, err) {
+      if (!v.trim()) { err("Type the receipt number."); return; }
+      api("GET", "/api/sales/refund/find/?q=" + encodeURIComponent(v.trim())).then(function (r) {
+        if (!r.ok) { err(r.error || "Not found."); return; }
+        closeDialog(d); refundLines(r.sale, r.lines);
+      });
+    }, "Find the sale the customer is bringing back goods from. It is on their receipt.");
+  }
+  function refundLines(sale, lines) {
+    var rows = lines.map(function (l) {
+      var unit = l.selling_unit ? " <small>" + esc(l.selling_unit) + " · " + esc(l.volume_per_unit_ml) + " ml each</small>" : "";
+      var remainingVolume = l.left_volume_ml != null ? " <small>" + esc(l.left_volume_ml) + " ml</small>" : "";
+      return "<tr><td>" + esc(l.name) + (l.pack ? " <small>" + esc(l.pack) + "</small>" : "") + unit + "</td><td>" + l.sold + "</td><td>" + l.left + remainingVolume + "</td><td>" +
+        (l.left > 0 ? '<input class="rl-q" data-id="' + l.item_id + '" inputmode="numeric" autocomplete="off" value="0" style="width:64px">' : "done") + "</td></tr>";
+    }).join("");
+    var requestKey = window.crypto && typeof window.crypto.randomUUID === "function"
+      ? window.crypto.randomUUID()
+      : "rf-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    var d = openDialog("<h2>Refund for " + esc(sale.number) + "</h2><p class=\"note\">Sale total " + fmt(sale.total) + (sale.customer ? " | " + esc(sale.customer) : "") +
+      '. Type how many of each item come back.</p><table class="rl"><tr><th>Item</th><th>Sold</th><th>Left</th><th>Refund</th></tr>' + rows + "</table>" +
+      '<label>Pay the customer back by</label><select id="rl-method"><option value="CASH">Cash</option><option value="MPESA">M-PESA</option></select>' +
+      '<label>Reason (optional)</label><input id="rl-reason" autocomplete="off" placeholder="e.g. bottle was faulty">' +
+      '<label><input type="checkbox" id="rl-back" checked style="width:auto;min-height:0"> Goods are fine to sell again (put back in stock)</label>' +
+      '<div class="err" id="rl-err"></div><div class="btns"><button class="ghost" id="rl-no" type="button">Cancel (Esc)</button><button id="rl-ok" type="button">Ask for approval (Enter)</button></div>');
+    var first = d.root.querySelector(".rl-q"); if (first) { first.focus(); first.select(); }
+    var go = function () {
+      if (S.busy) return;
+      var picked = [].slice.call(d.root.querySelectorAll(".rl-q")).map(function (el) { return { item_id: Number(el.getAttribute("data-id")), quantity: parseInt(el.value, 10) || 0 }; })
+        .filter(function (x) { return x.quantity > 0; });
+      if (!picked.length) { $("rl-err").textContent = "Type how many of at least one item are coming back."; return; }
+      S.busy = true;
+      api("POST", "/api/sales/refund/request/", { sale_id: sale.id, lines: picked, method: $("rl-method").value, reason: $("rl-reason").value, restock: $("rl-back").checked, request_key: requestKey }).then(function (r) {
+        S.busy = false;
+        if (!r.ok) { $("rl-err").textContent = r.error || "Could not start the refund."; return; }
+        closeDialog(d);
+        if (r.refund.status !== "REQUESTED") {
+          say("Refund " + r.refund.number + " already exists: " + r.refund.status_label + ".", "ok");
+          return;
+        }
+        say("Refund " + r.refund.number + " for " + fmt(r.refund.total) + " is waiting for a supervisor.", "ok");
+        refundApprove(r.refund);
+      });
+    };
+    $("rl-ok").onclick = go; $("rl-no").onclick = function () { closeDialog(d); };
+    d.onKey = function (e) { if (e.key === "Enter") { e.preventDefault(); go(); return true; } return false; };
+  }
+  function refundApprove(rf) {
+    act("/api/sales/refund/" + rf.id + "/approve/", {}, { detail: "refund " + rf.number + " of KES " + fmt(rf.total) }).then(function (r) {
+      if (r.ok) { refundApproved(r.refund, r); }
+      else if (r.cancelled) say("Not approved yet. The request is saved: More > Refunds > waiting list to approve it later.", "err");
+    });
+  }
+  function etimsNote(r) {
+    if (!r || !r.etims) return "";
+    if (r.etims === "SUBMITTED") return " eTIMS credit note signed.";
+    if (r.etims === "PENDING") return " eTIMS credit note pending (will retry)." + (r.etims_note ? " " + r.etims_note : "");
+    if (r.etims === "REJECTED") return " eTIMS credit note REJECTED: tell the manager. " + (r.etims_note || "");
+    return "";
+  }
+  function refundApproved(rf, r) {
+    var note = etimsNote(r), bad = r && r.etims === "REJECTED";
+    if (rf.method === "CASH" && rf.can.pay_cash) {
+      say("Refund " + rf.number + " approved." + note, bad ? "err" : "ok");
+      confirmBox("Refund " + rf.number + " approved. Hand KES " + fmt(rf.total) + " cash to the customer now?", function () { refundCash(rf); });
+    } else {
+      say("Refund " + rf.number + " approved. It goes back by M-PESA: a supervisor records the M-PESA code under Refunds once paid." + note, bad ? "err" : "ok");
+    }
+  }
+  function refundCash(rf) {
+    act("/api/sales/refund/" + rf.id + "/pay-cash/", {}).then(function (r) {
+      if (r.ok) { say("Cash refund " + rf.number + " paid. Slip printing.", "ok"); printRefund(rf.id); }
+    });
+  }
+  function refundList() {
+    api("GET", "/api/sales/refund/list/").then(function (r) {
+      if (!r.ok) { say(r.error, "err"); return; }
+      pickList("Refunds", r.refunds, function (x) { return esc(x.number) + " <small>" + esc(x.status_label) + " | " + (x.method === "CASH" ? "cash" : "M-PESA") + " | " + esc(x.by) + " " + esc(x.time) + (x.etims && x.etims !== "SUBMITTED" ? " | eTIMS " + (x.etims === "REJECTED" ? "REJECTED" : "pending") : "") + "</small>"; },
+        function (x) { return fmt(x.total); }, "No refunds waiting.", refundActions);
+    });
+  }
+  function refundActions(rf) {
+    var c = rf.can, btn = function (id, label, on) { return on ? '<button class="ghost" id="' + id + '" type="button">' + label + "</button>" : ""; };
+    var d = openDialog("<h2>" + esc(rf.number) + "</h2><p class=\"note\">Sale " + esc(rf.sale) + " | " + esc(rf.status_label) + " | by " + esc(rf.by) + "</p>" +
+      '<ul class="opts">' + rf.items.map(function (i) { return "<li><span>" + i.quantity + " x " + esc(i.name) +
+        (i.volume_ml != null ? " <small>(" + esc(i.volume_ml) + " ml)</small>" : "") +
+        (i.restock ? "" : " <small>(not for resale)</small>") + "</span><span>" + fmt(i.amount) + "</span></li>"; }).join("") +
+      '<li class="on"><span><b>Total refund</b></span><span><b>' + fmt(rf.total) + "</b></span></li></ul><p class=\"note\">Reason: " + esc(rf.reason) + "</p>" +
+      '<div class="btns" style="flex-wrap:wrap">' + btn("ra-approve", "Approve (A)", c.approve) + btn("ra-reject", "Reject (R)", c.reject) + btn("ra-cancel", "Cancel request (C)", c.cancel) +
+      btn("ra-cash", "Hand over cash (H)", c.pay_cash) + btn("ra-mpesa", "Record M-PESA payback (M)", c.mark_mpesa) +
+      btn("ra-print", "Print slip (P)", rf.status === "APPROVED" || rf.status === "PAID") + '<button class="ghost" id="ra-no" type="button" data-first>Close (Esc)</button></div>');
+    var on = function (id, fn) { var el = $(id); if (el) el.onclick = function () { closeDialog(d); fn(); }; };
+    on("ra-approve", function () { refundApprove(rf); });
+    on("ra-reject", function () { promptBox("Reject refund", "Why is it rejected?", "", function (v, pd, err) {
+      act("/api/sales/refund/" + rf.id + "/reject/", { reason: v }).then(function (r) { if (r.ok) { closeDialog(pd); say("Refund " + rf.number + " rejected.", "ok"); } else err(r.error); }); }); });
+    on("ra-cancel", function () { act("/api/sales/refund/" + rf.id + "/cancel/", {}).then(function (r) { if (r.ok) say("Refund " + rf.number + " cancelled.", "ok"); }); });
+    on("ra-cash", function () { confirmBox("Hand KES " + fmt(rf.total) + " cash to the customer now?", function () { refundCash(rf); }); });
+    on("ra-mpesa", function () { promptBox("M-PESA payback", "M-PESA code of the payback", "", function (v, pd, err) {
+      act("/api/sales/refund/" + rf.id + "/mpesa-paid/", { reference: v }).then(function (r) { if (r.ok) { closeDialog(pd); say("Refund " + rf.number + " recorded as paid back.", "ok"); printRefund(rf.id); } else err(r.error); }); },
+      "Type the code from the M-PESA message that proves the customer was paid. The person who asked for the refund cannot record it."); });
+    on("ra-print", function () { printRefund(rf.id); });
+    $("ra-no").onclick = function () { closeDialog(d); };
+    d.onKey = function (e) {
+      var k = String(e.key).toLowerCase(), map = { a: "ra-approve", r: "ra-reject", c: "ra-cancel", h: "ra-cash", m: "ra-mpesa", p: "ra-print" };
+      if (map[k] && $(map[k])) { e.preventDefault(); $(map[k]).click(); return true; }
+      return false;
+    };
+  }
+
+  function watchCashDrawerJob(jobId) {
+    var checks = 0;
+    function check() {
+      api("GET", "/api/sales/receipt/jobs/" + jobId + "/").then(function (job) {
+        if (!job.ok) { say(job.error || "Could not check the cash drawer command.", "err"); return; }
+        if (job.status === "PRINTED") { say("Cash drawer pulse sent to the printer.", "ok"); return; }
+        if (job.status === "FAILED") {
+          say("Cash drawer command failed: " + (job.error || "Check the printer and drawer connection."), "err");
+          return;
+        }
+        if (++checks >= 20) { say("Cash drawer command is queued and still processing.", "ok"); return; }
+        setTimeout(check, 1000);
+      });
+    }
+    say("Cash drawer command queued...", "ok");
+    check();
+  }
+
+  function openCashDrawer() {
+    confirmBox("Open the cash drawer without recording a sale? This request will be recorded.", function () {
+      api("POST", "/api/sales/drawer/open/", {}).then(function (r) {
+        if (!r.ok) { say(r.error || "Could not open the cash drawer.", "err"); return; }
+        watchCashDrawerJob(r.print_job_id);
+      });
+    });
+  }
+
+  function moreMenu() {
+    var items = [];
+    Object.keys(S.cfg.actions).forEach(function (action) {
+      if (action !== "more") {
+        items.push('<button type="button" class="ghost" data-more-action="' + esc(action) + '">' +
+          '<span>' + esc(S.cfg.actions[action]) + '</span><kbd>' + esc(S.cfg.shortcuts[action]) + '</kbd></button>');
+      }
+    });
+    if (S.cfg.can.cash_drawer) {
+      items.push('<button type="button" class="ghost" data-more-action="drawer"><span>Open cash drawer</span><kbd>Supervisor</kbd></button>');
+    }
+    items.push('<button type="button" class="ghost" data-more-action="unrestricted">' +
+      '<span>' + (S.cfg.unrestricted_selling ? "Turn unrestricted selling OFF" : "Enable unrestricted selling") +
+      '</span><kbd>' + (S.cfg.unrestricted_selling ? "ON" : "OFF") + '</kbd></button>');
+    items.push('<button type="button" class="ghost" data-more-action="lock"><span>Lock POS and sleep</span><kbd>Ctrl+Alt+L</kbd></button>');
+    items.push('<button type="button" class="ghost" data-more-action="theme"><span>Switch theme</span><kbd>Alt+T</kbd></button>');
+    items.push('<button type="button" class="ghost" data-more-action="stocktaking"><span>Stock taking</span><kbd>Count stock</kbd></button>');
+    var d = openDialog('<div class="dlg-head"><h2>More POS actions</h2><button class="ghost dlg-close" id="more-close" type="button" data-first>Close</button></div>' +
+      '<div class="pos-more-grid">' + items.join("") + '</div>');
+    $("more-close").onclick = function () { closeDialog(d); };
+    d.root.querySelectorAll("[data-more-action]").forEach(function (button) {
+      button.onclick = function () {
+        var action = button.getAttribute("data-more-action");
+        closeDialog(d, false);
+        if (action === "lock") lockPos();
+        else if (action === "unrestricted") unrestrictedSelling();
+        else if (action === "theme") {
+          var themeButton = document.querySelector("[data-theme-toggle]");
+          if (themeButton) themeButton.click();
+        } else if (action === "stocktaking") {
+          window.location.href = "/manage/stocktaking/";
+        } else run(action);
+        if (!S.stack.length) focusScan();
+      };
+    });
+  }
+
+  function unrestrictedSelling() {
+    var enabled = !S.cfg.unrestricted_selling;
+    var change = function () {
+      act("/api/sales/shift/unrestricted/", { enabled: enabled }).then(function (r) {
+        if (!r.ok) return;
+        S.cfg.unrestricted_selling = enabled;
+        say(enabled
+          ? "Unrestricted selling is ON for this shift. Negative-stock sales still need approval."
+          : "Unrestricted selling is OFF.", "ok");
+      });
+    };
+    if (enabled) {
+      confirmBox("A supervisor or manager must approve unrestricted selling for this shift. Stock-shortage sales will still need approval. Continue?", change);
+    } else {
+      change();
+    }
+  }
+
+  function updateHeld() {
+    if (!S.cfg || !S.cfg.can || !S.cfg.can.hold) return;
+    api("GET", "/api/sales/held/").then(function (r) {
+      var b = $("held-badge"); if (!b || !r.ok) return;
+      var n = (r.held || []).length; b.textContent = n; b.hidden = !n;
+    });
+  }
+  setInterval(updateHeld, 20000);
+
+  var ACTIONS = { help: help, search: search, scan: function () { var input = document.body.classList.contains("quick-mode") ? $("quick-search") : $("scan"); input.focus(); input.select(); }, quantity: changeQty, hold: hold, retrieve: retrieve,
+                  discount: discount, payment: payment, complete: complete, print: printMenu, shift: shiftSummary, approval: approvalMenu, customer: customer,
+                  refund: refundMenu, more: moreMenu,
+                  drawer: openCashDrawer,
+                  remove: removeSelected, price: changePrice, "void": voidSale, lock: lockPos,
+                  cash: function () { if (!items().length) { say("The sale is empty. Scan a product first.", "err"); return; } complete(); },
+                  card: function () { if (!items().length) { say("The sale is empty. Scan a product first.", "err"); return; } cardNotReady(); },
+                  mpesa: function () {
+                    if (!items().length) { say("The sale is empty. Scan a product first.", "err"); return; }
+                    var m = (S.cfg.payment_methods || []).filter(function (x) { return x.code === "MPESA"; })[0];
+                    if (m && !m.enabled) { say("M-PESA is not available on this till.", "err"); return; }
+                    mpesa();
+                  } };
+  function run(a) { if (ACTIONS[a]) ACTIONS[a](); }
+  window.posRun = function (a) { if (S.cfg && !S.stack.length) run(a); };  /* sidebar hook */
+
+  /* ---------- trolley, flight, live stock ---------- */
+  function origin(el) {
+    var img = el.querySelector("img");
+    return { r: (img || el).getBoundingClientRect(), src: img ? img.src : LOGO };
+  }
+  function pulse(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function fly() {
+    var from = S.flyFrom; S.flyFrom = null;
+    if (!from) return;
+    var quick = document.body.classList.contains("quick-mode");
+    var target = quick ? document.querySelector("#trolley .cart-ic") : $("t-total");
+    function land() { if (quick) pulse($("trolley"), "bump"); pulse($("totals"), "flash"); }
+    if (!document.body.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { land(); return; }
+    var to = target.getBoundingClientRect(), size = 84;
+    var x = from.r.left + from.r.width / 2 - size / 2, y = from.r.top + from.r.height / 2 - size / 2;
+    var dx = to.left + to.width / 2 - size / 2 - x, dy = to.top + to.height / 2 - size / 2 - y;
+    var img = document.createElement("img");
+    img.className = "flyer"; img.alt = ""; img.src = from.src;
+    img.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + size + "px;height:" + size + "px";
+    document.body.appendChild(img);
+    img.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + dx * 0.45 + "px," + (Math.min(0, dy) - 110) + "px) scale(1.15) rotate(-12deg)", offset: 0.4 },
+      { transform: "translate(" + dx + "px," + dy + "px) scale(.28) rotate(18deg)" }
+    ], { duration: 800, easing: "cubic-bezier(.45,.05,.4,1)", fill: "forwards" }).onfinish = function () { img.remove(); land(); };
+  }
+  function syncShelf(c) {
+    c = c || { items: [] };
+    $("tr-count").textContent = c.count || 0; $("tr-total").textContent = "KES " + fmt(c.total || 0);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-quick-product]"), function (tile) {
+      var stock = Number(tile.getAttribute("data-stock")), used = 0, other = false;
+      (c.items || []).forEach(function (it) {
+        var same = it.product_id != null ? String(it.product_id) === tile.getAttribute("data-quick-product") : it.name === tile.getAttribute("data-name");
+        if (!same) return;
+        if (it.pack || (it.selling_unit && !/^(full|bottle)/i.test(it.selling_unit))) other = true; else used += Number(it.quantity);
+      });
+      var el = tile.querySelector(".qp-stock"); if (!el || !isFinite(stock)) return;
+      el.textContent = "Stock " + (stock - used) + (other ? " (open measure in trolley)" : "");
+      el.classList.toggle("low", stock - used <= 3);
+    });
+  }
+  $("trolley").addEventListener("click", function () {
+    $("totals").scrollIntoView({ behavior: "smooth", block: "nearest" }); pulse($("totals"), "flash");
+  });
+
+  /* ---------- power ---------- */
+  $("power").addEventListener("click", function () {
+    if (!S.cfg || S.busy || S.stack.length) return;
+    if (items().length) { say("Hold or void the current sale before shutting down.", "err"); return; }
+    confirmBox("Shut down this POS? The till will be locked. Your shift stays open until you close it under Shift.", function () {
+      api("POST", "/api/pos/lock/", {}).then(function (r) {
+        if (!r.ok) { say(r.error || "Could not shut down this till.", "err"); return; }
+        var till = S.cfg.till_number, screen = document.createElement("div");
+        S.stack.push({});
+        window.addEventListener("keydown", function (e) { if (e.key !== "Tab" && e.key !== "Enter") e.preventDefault(); e.stopImmediatePropagation(); }, true);
+        screen.className = "off-screen";
+        screen.innerHTML = '<h1>POS is off</h1><p>The till is locked. You can now close this window or switch off the computer.</p><button type="button">Turn POS on</button>';
+        screen.querySelector("button").onclick = function () { location.replace("/app/pos/?till=" + encodeURIComponent(till)); };
+        if (document.activeElement) document.activeElement.blur();
+        document.body.appendChild(screen);
+        window.dispatchEvent(new CustomEvent("winespos-shutdown-request"));
+        window.close();
+      });
+    });
+  });
+
+  /* ---------- start-up ---------- */
+  var quickResults = [], quickOffset = 0, quickHasMore = false, quickVersion = 0, quickTimer = null, quickCat = "";
+  function paintCats(list, pics) {
+    $("quick-cats").innerHTML = [["", "All products"]].concat(list).map(function (c) {
+      return '<button type="button" data-cat="' + c[0] + '" aria-pressed="' + (String(c[0]) === quickCat) + '">' + (pics && pics[c[0]] ? '<img src="' + esc(pics[c[0]]) + '" alt="">' : "") + '<span>' + esc(c[1]) + '</span></button>';
+    }).join("");
+  }
+  $("quick-cats").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cat]");
+    if (!b) return;
+    quickCat = b.getAttribute("data-cat");
+    Array.prototype.forEach.call(this.children, function (x) { x.setAttribute("aria-pressed", x === b); });
+    $("quick-search").value = "";
+    queryQuick(true);
+    $("quick-search").focus();
+  });
+  function paintQuickProducts() {
+    $("quick-products").innerHTML = quickResults.map(function (p) {
+      return '<button type="button" class="quick-product" data-quick-product="' + esc(p.product_id) + '" data-name="' + esc(p.name) + '" data-stock="' + esc(p.stock) + '">' +
+        pic(p, "") + '<span class="qp-name">' + esc(p.name) + '</span><span class="qp-meta"><span>' +
+        esc(p.brand || p.sku) + '</span><span class="qp-price">KES ' + fmt(p.unit_price) + '</span></span>' +
+        '<span class="qp-meta"><span>Code ' + esc(p.code || p.sku) + '</span><span class="qp-stock">Stock ' + esc(p.stock) + '</span></span></button>';
+    }).join("");
+    $("quick-more").hidden = !quickHasMore;
+    syncShelf(S.cart);
+  }
+  function queryQuick(reset, done) {
+    var raw = $("quick-search").value.trim(), match = raw.match(/^(\d{1,4})\s*[*x]\s*(.*)$/i);
+    var q = match ? match[2] : raw, quantity = match ? parseInt(match[1], 10) : 1;
+    if (reset) { quickOffset = 0; quickResults = []; quickHasMore = false; }
+    var version = ++quickVersion, offset = reset ? 0 : quickOffset;
+    var url = "/api/catalog/search/?q=" + encodeURIComponent(q) + "&offset=" + offset + (!q ? "&browse=1" + (quickCat ? "&category=" + quickCat : "") : "");
+    api("GET", url).then(function (r) {
+      if (version !== quickVersion) return;
+      if (!r.ok) {
+        $("quick-msg").textContent = r.error || "Could not load products.";
+        $("quick-msg").className = "err";
+        if (done) done([]);
+        return;
+      }
+      quickResults = reset ? r.items : quickResults.concat(r.items);
+      quickOffset = r.next_offset; quickHasMore = r.has_more;
+      $("quick-msg").textContent = quickResults.length ? "" : "No products found.";
+      $("quick-msg").className = "";
+      if (r.categories) paintCats(r.categories, r.category_images);
+      paintQuickProducts();
+      if (done) done(r.items, raw, quantity);
+    });
+  }
+  var quickResize = $("quick-resize"), quickProductShare = 60, quickMobileHeight = 46, quickResizing = false;
+  function readQuickSize(key, fallback, min, max) {
+    try {
+      var value = localStorage.getItem(key);
+      if (value === null || value === "") return fallback;
+      value = Number(value);
+      return isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+    } catch (e) { return fallback; }
+  }
+  quickProductShare = readQuickSize("pos-quick-product-share", quickProductShare, 35, 82);
+  quickMobileHeight = readQuickSize("pos-quick-products-vh", quickMobileHeight, 20, 75);
+  function compactQuickLayout() { return window.matchMedia("(max-width:900px)").matches; }
+  function quickAvailableSpace() {
+    return Math.max(220, $("quick-view").offsetHeight + $("quick-cart-host").offsetHeight);
+  }
+  function applyQuickResize() {
+    var left = $("quick-view").parentElement, mobile = compactQuickLayout();
+    if (mobile) {
+      left.style.setProperty("--quick-products-height", quickMobileHeight + "vh");
+      quickResize.setAttribute("aria-valuemin", "20");
+      quickResize.setAttribute("aria-valuemax", "75");
+      quickResize.setAttribute("aria-valuenow", String(Math.round(quickMobileHeight)));
+      quickResize.setAttribute("aria-valuetext", "Product list height " + Math.round(quickMobileHeight) + " percent of screen");
+    } else {
+      left.style.setProperty("--quick-cart-size", Math.round(quickAvailableSpace() * (1 - quickProductShare / 100)) + "px");
+      quickResize.setAttribute("aria-valuemin", "35");
+      quickResize.setAttribute("aria-valuemax", "82");
+      quickResize.setAttribute("aria-valuenow", String(Math.round(quickProductShare)));
+      quickResize.setAttribute("aria-valuetext", "Products use " + Math.round(quickProductShare) + " percent of available space");
+    }
+  }
+  function setQuickSizeFromPointer(y) {
+    var view = $("quick-view");
+    if (compactQuickLayout()) {
+      var products = $("quick-products"), gap = parseFloat(getComputedStyle(view).rowGap) || 0;
+      var reserved = $("quick-more").offsetHeight + $("quick-msg").offsetHeight + $("trolley").offsetHeight + gap * 3;
+      var height = y - products.getBoundingClientRect().top - reserved;
+      quickMobileHeight = Math.max(20, Math.min(75, height / Math.max(1, window.innerHeight) * 100));
+    } else {
+      var viewTop = view.getBoundingClientRect().top;
+      quickProductShare = Math.max(35, Math.min(82, (y - viewTop - quickResize.offsetHeight / 2) / quickAvailableSpace() * 100));
+    }
+    applyQuickResize();
+  }
+  var quickSizeStorageWarned = false;
+  function saveQuickSize() {
+    try {
+      localStorage.setItem("pos-quick-product-share", String(quickProductShare));
+      localStorage.setItem("pos-quick-products-vh", String(quickMobileHeight));
+    } catch (e) {
+      if (!quickSizeStorageWarned) { quickSizeStorageWarned = true; say("Your layout changed, but this browser could not save the preference.", "err"); }
+    }
+  }
+  quickResize.addEventListener("pointerdown", function (e) {
+    if (!document.body.classList.contains("quick-mode")) return;
+    quickResizing = true;
+    quickResize.classList.add("is-dragging");
+    document.body.classList.add("resizing-quick-split");
+    quickResize.focus();
+    if (quickResize.setPointerCapture) quickResize.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  quickResize.addEventListener("pointermove", function (e) {
+    if (quickResizing) { setQuickSizeFromPointer(e.clientY); e.preventDefault(); }
+  });
+  function finishQuickResize(e) {
+    if (!quickResizing) return;
+    quickResizing = false;
+    quickResize.classList.remove("is-dragging");
+    document.body.classList.remove("resizing-quick-split");
+    saveQuickSize();
+    if (quickResize.hasPointerCapture && quickResize.hasPointerCapture(e.pointerId)) quickResize.releasePointerCapture(e.pointerId);
+  }
+  quickResize.addEventListener("pointerup", finishQuickResize);
+  quickResize.addEventListener("pointercancel", finishQuickResize);
+  quickResize.addEventListener("keydown", function (e) {
+    var step = e.shiftKey ? 10 : 4;
+    if (e.key === "Home") {
+      if (compactQuickLayout()) quickMobileHeight = 20; else quickProductShare = 35;
+    } else if (e.key === "End") {
+      if (compactQuickLayout()) quickMobileHeight = 75; else quickProductShare = 82;
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      var delta = e.key === "ArrowDown" ? step : -step;
+      if (compactQuickLayout()) quickMobileHeight = Math.max(20, Math.min(75, quickMobileHeight + delta));
+      else quickProductShare = Math.max(35, Math.min(82, quickProductShare + delta));
+    } else return;
+    e.preventDefault();
+    applyQuickResize();
+    saveQuickSize();
+  });
+  window.addEventListener("resize", applyQuickResize);
+  function setPosMode(quick) {
+    document.body.classList.toggle("quick-mode", quick);
+    $("quick-tab").setAttribute("aria-selected", quick ? "true" : "false");
+    $("standard-tab").setAttribute("aria-selected", quick ? "false" : "true");
+    var panel = $("cartpanel");
+    (quick ? $("quick-cart-host") : $("standard-view")).appendChild(panel);
+    if (quick) {
+      applyQuickResize();
+      if (!quickResults.length) queryQuick(true);
+      $("quick-search").focus();
+    } else $("scan").focus();
+  }
+  $("quick-tab").addEventListener("click", function () { setPosMode(true); });
+  $("standard-tab").addEventListener("click", function () { setPosMode(false); });
+  $("quick-search").addEventListener("input", function () {
+    clearTimeout(quickTimer);
+    quickTimer = setTimeout(function () { queryQuick(true); }, 160);
+  });
+  $("quick-search").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    clearTimeout(quickTimer);
+    queryQuick(true, function (results, raw, quantity) {
+      if (!raw || !results.length) return;
+      var code = raw.replace(/^\d{1,4}\s*[*x]\s*/i, "");
+      var exact = results.filter(function (p) {
+        return String(p.code || "").toUpperCase() === code.toUpperCase() ||
+          String(p.sku || "").toUpperCase() === code.toUpperCase();
+      })[0];
+      if (exact) {
+        $("quick-search").value = "";
+        queryQuick(true);
+        addCode(raw);
+        S.flyFrom = origin($("quick-products").querySelector('[data-quick-product="' + exact.product_id + '"]') || $("quick-search"));
+      } else if (results.length === 1) {
+        S.flyFrom = origin($("quick-products").firstElementChild || $("quick-search"));
+        addProduct(results[0], quantity);
+      } else {
+        $("quick-msg").textContent = "Choose a product below, or enter its full barcode.";
+      }
+    });
+  });
+  $("quick-products").addEventListener("click", function (e) {
+    var button = e.target.closest("[data-quick-product]");
+    if (!button) return;
+    var p = quickResults.filter(function (item) { return String(item.product_id) === button.getAttribute("data-quick-product"); })[0];
+    if (p) {
+      S.flyFrom = origin(button);
+      addProduct(p, 1);
+      $("quick-search").value = "";
+      queryQuick(true);
+      $("quick-search").focus();
+    }
+  });
+  $("quick-more").addEventListener("click", function () { queryQuick(false); });
+  setTimeout(function () { $("quick-tab").click(); }, 0);
+  $("scan").addEventListener("keydown", function (e) {
+    if (e.key === "Tab" && !e.shiftKey && !topDialog()) {
+      e.preventDefault();
+      setPosMode(true);
+      return;
+    }
+    if (e.key === "Enter") { e.preventDefault(); var v = this.value; this.value = ""; addCode(v); }
+  });
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("input,textarea,select,button")) return;
+    focusScan();
+  });
+  setInterval(function () { $("clock").textContent = new Date().toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" }); }, 1000);
+  setInterval(function () {
+    fetch("/health/", { credentials: "same-origin" }).then(function (r) { return r.ok; }).catch(function () { return false; }).then(function (ok) {
+      var c = $("conn"); c.textContent = ok ? "Server OK" : "No connection to shop server"; c.className = "pill" + (ok ? "" : " bad");
+      $("local-fallback-link").hidden = ok;
+    });
+  }, 8000);
+  window.addEventListener("focus", focusScan);
+
+  api("GET", "/api/sales/config/").then(function (r) {
+    if (!r.ok) { say(r.error || "Open your shift first.", "err"); setTimeout(function () { location.replace("/app/pos/"); }, 1500); return; }
+    S.cfg = r; S.keymap = {};
+    Object.keys(r.shortcuts).forEach(function (a) { S.keymap[r.shortcuts[a]] = a; });
+    $("till").textContent = r.till; $("cashier").textContent = r.cashier; $("authby").textContent = r.owner ? "(owner)" : r.authorized_by;
+    $("ownerpill").hidden = !r.owner; $("helpkey").textContent = r.shortcuts.help;
+    $("hints").innerHTML = ["search", "quantity", "discount", "hold", "retrieve", "payment", "complete", "print", "shift", "approval", "customer", "help"].map(function (a) {
+      return "<div><kbd>" + esc(r.shortcuts[a]) + "</kbd> " + esc(r.actions[a]) + "</div>";
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-k]"), function (el) {
+      var k = r.shortcuts[el.getAttribute("data-k")]; if (k) el.textContent = k; else el.hidden = true;
+    });
+    updateHeld();
+    refresh().then(function () { focusScan(); });
+  });
+})();
+</script>
+
+<!-- Camera scanner hookup (unchanged) -->
+<script>
+(function(){
+  if (!window.CamScan) return;
+  var b=document.getElementById("cam-btn"), i=document.getElementById("scan");
+  if (b && i) CamScan.attach(i,b);
+  var quickButton=document.getElementById("quick-cam-btn"), quickInput=document.getElementById("quick-search");
+  if (quickButton && quickInput) CamScan.attach(quickInput,quickButton);
+})();
+</script>
+
+<!-- Category rail polish: monograms, active title, item count (reads the DOM your script builds) -->
+<script>
+(function(){
+  var cats=document.getElementById("quick-cats"), title=document.getElementById("cat-title"),
+      prods=document.getElementById("quick-products"), count=document.getElementById("cat-count"),
+      sub=document.getElementById("order-sub"), items=document.getElementById("t-count");
+  if(!cats||!prods) return;
+  var GRID='<svg class="ic" viewBox="0 0 24 24"><use href="#i-grid"/></svg>';
+  function syncCats(){
+    var on=cats.querySelector('[aria-pressed="true"]'), s=on&&on.querySelector("span");
+    if(s&&title) title.textContent=s.textContent.trim()||"All products";
+    Array.prototype.forEach.call(cats.querySelectorAll("button"),function(b){
+      if(b.querySelector("img,.mono")) return;
+      var m=document.createElement("i"); m.className="mono";
+      if(b.getAttribute("data-cat")==="") m.innerHTML=GRID;
+      else { var t=b.textContent.trim(); m.textContent=(t.charAt(0)||"").toUpperCase(); }
+      b.insertBefore(m,b.firstChild);
+    });
+  }
+  function syncCount(){ var n=prods.querySelectorAll(".quick-product").length; count.textContent=n?n+(n===1?" product":" products"):""; }
+  new MutationObserver(syncCats).observe(cats,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed"]});
+  new MutationObserver(syncCount).observe(prods,{childList:true});
+  if(items&&sub){ var f=function(){ var n=Number(items.textContent)||0; sub.textContent=n?n+(n===1?" item":" items"):"Empty"; }; new MutationObserver(f).observe(items,{childList:true,characterData:true,subtree:true}); f(); }
+})();
+</script>
+
+<script>
+/* Sliding sidebar */
+(function () {
+  var sb = document.getElementById("pos-sidebar"), bd = document.getElementById("sidebar-backdrop"),
+      openBtn = document.getElementById("menu-open"), closeBtn = document.getElementById("menu-close");
+  if (!sb || !bd || !openBtn) return;
+
+  function isOpen() { return sb.classList.contains("open"); }
+  function focusSale() {
+    var el = document.getElementById(document.body.classList.contains("quick-mode") ? "quick-search" : "scan");
+    if (el) el.focus();
+  }
+  function openMenu() {
+    sb.classList.add("open"); bd.classList.add("open");
+    document.body.classList.add("sidebar-open");
+    openBtn.setAttribute("aria-expanded", "true");
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeMenu(restoreFocus, afterClose) {
+    var wasOpen = isOpen();
+    sb.classList.remove("open"); bd.classList.remove("open");
+    document.body.classList.remove("sidebar-open");
+    openBtn.setAttribute("aria-expanded", "false");
+    if (restoreFocus !== false) focusSale();
+    if (typeof afterClose !== "function") return;
+    if (!wasOpen) { afterClose(); return; }
+    var timeout;
+    function finish(event) {
+      if (event && (event.target !== sb || event.propertyName !== "transform")) return;
+      sb.removeEventListener("transitionend", transitionEnded);
+      window.clearTimeout(timeout);
+      afterClose();
+    }
+    function transitionEnded(event) {
+      if (event.propertyName === "transform") finish(event);
+    }
+    sb.addEventListener("transitionend", transitionEnded);
+    timeout = window.setTimeout(finish, 350);
+  }
+
+  openBtn.setAttribute("aria-expanded", "false");
+  openBtn.addEventListener("click", function () { isOpen() ? closeMenu() : openMenu(); });
+  if (closeBtn) closeBtn.addEventListener("click", function () { closeMenu(); });
+  bd.addEventListener("click", function () { closeMenu(); });
+
+  /* Escape closes the sidebar first (before the POS handler clears the scan box) */
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && isOpen()) { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); }
+  }, true);
+
+  sb.addEventListener("click", function (e) {
+    var item = e.target.closest(".sidebar-item");
+    if (!item) return;
+    var action = item.getAttribute("data-act");
+    if (action) {
+      closeMenu(false, function () { if (window.posRun) window.posRun(action); });
+    } else if (item.id === "sidebar-theme") {
+      /* Handled by the theme controller. */
+    } else if (item.id === "menu-sales") {
+      closeMenu();
+    }
+  });
+
+  /* If Django has no user.username for this till session, show the cashier name the POS loads */
+  var nameEl = sb.querySelector(".sidebar-user-info strong"),
+      avatar = sb.querySelector(".sidebar-avatar"),
+      cashier = document.getElementById("cashier");
+  function syncUser() {
+    var n = cashier ? (cashier.textContent || "").trim() : "";
+    if (!n || n === "-" || !nameEl || nameEl.textContent.trim()) return;
+    nameEl.textContent = n; avatar.textContent = n.charAt(0).toUpperCase();
+  }
+  if (cashier) { new MutationObserver(syncUser).observe(cashier, { childList: true, characterData: true, subtree: true }); syncUser(); }
+})();
+</script>
+
+<script>
+/* Accessible collapsible groups in the cashier navigation. Existing links/actions stay intact. */
+(function(){
+  var nav=document.querySelector('.sidebar-navigation'); if(!nav) return;
+  var labels=Array.from(nav.querySelectorAll('.sidebar-label'));
+  labels.forEach(function(label,index){
+    label.setAttribute('role','button'); label.setAttribute('tabindex','0');
+    label.setAttribute('aria-expanded','true');
+    var nodes=[]; var next=label.nextElementSibling;
+    while(next && !next.classList.contains('sidebar-label')){nodes.push(next);next=next.nextElementSibling;}
+    function setOpen(open){label.setAttribute('aria-expanded',open?'true':'false');nodes.forEach(function(node){node.hidden=!open;});}
+    setOpen(true);
+    function toggle(){setOpen(label.getAttribute('aria-expanded')!=='true');}
+    label.addEventListener('click',toggle);
+    label.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+  });
+})();
+</script>
+
+
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var themes = ["brass", "ocean", "forest", "light"];
+
+  function readSavedTheme() {
+    try {
+      var saved = localStorage.getItem("pos-theme");
+      if (themes.indexOf(saved) !== -1) return saved;
+    } catch (e) {}
+    var current = root.getAttribute("data-theme");
+    return themes.indexOf(current) !== -1 ? current : "brass";
+  }
+
+  function applyTheme(theme) {
+    if (themes.indexOf(theme) === -1) return;
+    root.setAttribute("data-theme", theme);
+    try { localStorage.setItem("pos-theme", theme); } catch (e) {}
+
+    document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
+      var active = button.getAttribute("data-theme-choice") === theme;
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      var colors = {
+        brass: "#0f1114",
+        ocean: "#0c141c",
+        forest: "#101713",
+        light: "#e5e7ea"
+      };
+      meta.setAttribute("content", colors[theme]);
+    }
+  }
+
+  function cycleTheme() {
+    var current = root.getAttribute("data-theme");
+    var index = themes.indexOf(current);
+    applyTheme(themes[(index + 1 + themes.length) % themes.length]);
+  }
+
+  /* One delegated handler supports swatches, the toolbar toggle and sidebar toggle. */
+  document.addEventListener("click", function (event) {
+    var choice = event.target.closest("[data-theme-choice]");
+    if (choice) {
+      event.preventDefault();
+      applyTheme(choice.getAttribute("data-theme-choice"));
+      return;
+    }
+    if (event.target.closest("[data-theme-toggle], #sidebar-theme")) {
+      event.preventDefault();
+      cycleTheme();
+    }
+  });
+
+  applyTheme(readSavedTheme());
+})();
+</script>
+</body>
+</html>

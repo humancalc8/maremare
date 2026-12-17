@@ -1,0 +1,162 @@
+
+{% extends "core/base.html" %}
+{% block title %}Printers & scanners{% endblock %}
+{% block content %}
+<style>
+.devices-page{max-width:1120px;margin:0 auto;color:var(--k8-text);font-family:var(--k8-sans)}
+.devices-page h1{margin:0 0 8px;font:700 28px/1.2 var(--k8-serif)}
+.devices-page .intro{margin:0 0 18px;color:var(--k8-muted);line-height:1.55}
+.device-panel{margin:16px 0;padding:20px;border:1px solid var(--k8-border);border-radius:16px;background:var(--k8-surface);box-shadow:var(--k8-shadow)}
+.device-panel h2{margin:0 0 10px;font:700 19px var(--k8-serif)}
+.device-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.device-grid label{display:block;font-size:12px;font-weight:700;color:var(--k8-muted)}
+.device-grid select{display:block;width:100%;min-width:0;min-height:42px;margin-top:5px;padding:8px 10px;border:1px solid var(--k8-border);border-radius:9px;background:var(--k8-background);color:var(--k8-text);font:inherit}
+.device-till-assignments{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}
+.device-till-assignments label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.device-till-assignments input{accent-color:#a51e1f}
+.device-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.device-actions button{min-height:40px;padding:0 16px;border:1px solid #a51e1f;border-radius:9px;background:#a51e1f;color:#fff;font:700 13px var(--k8-sans);cursor:pointer}
+.pair-code{display:inline-block;margin:4px 0;padding:10px 14px;border:1px dashed var(--k8-border);border-radius:9px;background:var(--k8-background);font:700 24px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.18em}
+.device-error{padding:10px 12px;border-radius:8px;background:#fbe5e2;color:#8f1719;font-weight:600}
+.device-list{margin:0;padding:0;list-style:none}
+.device-list li{padding:5px 0;overflow-wrap:anywhere}
+.device-meta{color:var(--k8-muted);font-size:13px}
+.phone-pair-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:center}
+.phone-qr{width:210px;height:210px;padding:10px;background:#fff;border:1px solid var(--k8-border);border-radius:12px;display:flex;align-items:center;justify-content:center}
+.phone-qr img{max-width:100%;height:auto}
+.phone-link{display:block;overflow-wrap:anywhere;padding:10px;border:1px solid var(--k8-border);border-radius:8px;background:var(--k8-background);font-size:12px}
+@media(max-width:650px){.device-panel{padding:15px}.device-grid{grid-template-columns:minmax(0,1fr)}.devices-page h1{font-size:24px}.phone-pair-layout{grid-template-columns:1fr}.phone-qr{margin:auto}}
+</style>
+
+<div class="devices-page">
+  <h1>Printers &amp; scanners</h1>
+  <p class="intro">Connect Windows printer hosts and mobile barcode scanners. Assign each connected device to its appropriate till.</p>
+  <p class="device-meta">A device is shown as online when it has checked in within the last {{ device_online_minutes }} minutes.</p>
+
+  {% if error %}<p class="device-error" role="alert">{{ error }}</p>{% endif %}
+
+  {% if pairing_code %}
+    <section class="device-panel" aria-live="polite">
+      <h2>Windows installer pairing code</h2>
+      <p>Enter this one-time code in the Windows printer installer. It expires at {{ pairing_expires_at|date:"H:i" }}.</p>
+      <p class="pair-code" id="pairing-code">{{ pairing_code }}</p>
+      <div class="device-actions">
+        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('pairing-code').textContent.trim())">Copy code</button>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="device-panel">
+    <h2>Connect a printer host</h2>
+    <p>Generate a temporary pairing code, then enter it with the online server address in the Windows till installer.</p>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="action" value="generate_pairing_code">
+      <div class="device-actions"><button type="submit">Generate Windows pairing code</button></div>
+    </form>
+  </section>
+
+  <section class="device-panel">
+    <h2>Connect a phone</h2>
+    <p>Turn an Android phone into a wireless barcode scanner. Generate a QR code and scan it using the phone camera.</p>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="action" value="generate_phone_pairing_code">
+      <div class="device-actions">
+        <button type="submit">Generate Phone QR Code</button>
+      </div>
+    </form>
+
+    {% if phone_pairing_code and phone_pairing_url %}
+      <div class="phone-pair-layout" style="margin-top:22px">
+        <div>
+          <div class="phone-qr" id="phone-qr">
+            <span class="device-meta">Loading QR code...</span>
+          </div>
+        </div>
+        <div>
+          <h2>Scan to connect</h2>
+          <p>Open your phone camera and scan this QR code. Open the displayed link to connect the phone.</p>
+          <p class="pair-code">{{ phone_pairing_code }}</p>
+          <p class="device-meta">This code expires at {{ pairing_expires_at|date:"H:i" }} and can only be used once.</p>
+          <p class="phone-link">{{ phone_pairing_url }}</p>
+          <div class="device-actions">
+            <button type="button" onclick="navigator.clipboard.writeText('{{ phone_pairing_url|escapejs }}')">Copy phone link</button>
+          </div>
+        </div>
+      </div>
+
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+      <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const target = document.getElementById("phone-qr");
+        const url = "{{ phone_pairing_url|escapejs }}";
+        if (window.QRCode && target) {
+          target.innerHTML = "";
+          new QRCode(target, {
+            text: url,
+            width: 190,
+            height: 190,
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else if (target) {
+          target.textContent = "QR library unavailable. Copy the phone link and open it on your phone.";
+        }
+      });
+      </script>
+    {% endif %}
+  </section>
+
+  <h2>Connected devices</h2>
+  {% for device in devices %}
+    <section class="device-panel">
+      <h2>{{ device.name }} <span class="device-meta">({% if not device.active %}disabled{% elif device.is_online %}online{% else %}offline{% endif %})</span></h2>
+      <p class="device-meta">Last connection: {% if device.last_seen %}{{ device.last_seen|date:"d M Y, H:i" }}{% else %}not connected yet{% endif %}</p>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="action" value="save_device">
+        <input type="hidden" name="device_id" value="{{ device.pk }}">
+        <div class="device-grid">
+          <label for="printer-type-{{ device.pk }}">Printer type
+            <select id="printer-type-{{ device.pk }}" name="printer_type">
+              {% for value,label in printer_types %}<option value="{{ value }}"{% if device.printer_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label for="printer-name-{{ device.pk }}">Receipt printer queue
+            <select id="printer-name-{{ device.pk }}" name="printer_name">
+              <option value="">Choose an installed printer</option>
+              {% for printer in device.available_printers %}<option value="{{ printer }}"{% if device.printer_name == printer %} selected{% endif %}>{{ printer }}</option>{% endfor %}
+            </select>
+          </label>
+          <label for="scanner-mode-{{ device.pk }}">Scanner
+            <select id="scanner-mode-{{ device.pk }}" name="scanner_mode">
+              {% for value,label in scanner_modes %}<option value="{{ value }}"{% if device.scanner_mode == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="device-till-assignments">
+          <strong>Assigned tills:</strong>
+          {% for till in tills %}
+            <label for="device-{{ device.pk }}-till-{{ till.pk }}">
+              <input id="device-{{ device.pk }}-till-{{ till.pk }}" type="checkbox" name="tills" value="{{ till.pk }}"{% if till.pk in device.assigned_till_ids %} checked{% endif %}>
+              {{ till.name }}
+            </label>
+          {% empty %}
+            <span class="device-meta">No tills are configured.</span>
+          {% endfor %}
+        </div>
+        <p class="device-meta">Installed printer queues:</p>
+        <ul class="device-list">{% for printer in device.available_printers %}<li>{{ printer }}</li>{% empty %}<li>No printer queues reported yet.</li>{% endfor %}</ul>
+        <div class="device-actions"><button type="submit">Save device settings</button></div>
+      </form>
+      {% if not device.is_online %}
+        <form method="post" onsubmit="return confirm('Remove this offline device pairing? It must be paired again before it can connect.');">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="delete_device">
+          <input type="hidden" name="device_id" value="{{ device.pk }}">
+          <div class="device-actions"><button type="submit">Remove offline device</button></div>
+        </form>
+      {% endif %}
+    </section>
+  {% empty %}
+    <section class="device-panel"><p>No devices are paired yet.</p></section>
+  {% endfor %}
+</div>
+{% endblock %}

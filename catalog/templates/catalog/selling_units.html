@@ -1,0 +1,43 @@
+{% extends "core/base.html" %}{% block title %}Selling units: {{ product.name }}{% endblock %}
+{% block content %}
+<div class="catalog-detail-page">
+  <section class="catalog-detail-overview" aria-label="Selling unit summary">
+    <div class="catalog-detail-title">
+      <p class="catalog-detail-kicker">Selling units</p>
+      <h1>{{ product.name }}{% if not product.active %} <span class="pill bad">inactive</span>{% endif %}</h1>
+      <p>Manage the different measures or packs available at the till.</p>
+    </div>
+    <dl class="catalog-detail-summary">
+      <div><dt>Configured units</dt><dd><strong>{{ units|length }}</strong></dd></div>
+      <div><dt>Base unit</dt><dd>{{ product.base_unit }}</dd></div>
+    </dl>
+  </section>
+
+  <nav class="catalog-detail-actions noprint" aria-label="Product actions">
+    <a class="btn ghost" href="{% url 'product-detail' product.pk %}">Product details</a>
+    {% if "stock.view" in perms %}<a class="btn ghost" href="{% url 'bottle-stock' product.pk %}">Bottles and opening history</a>{% endif %}
+  </nav>
+
+  <section class="catalog-detail-section">
+    <div class="catalog-detail-section-head"><div><h2>Available selling units</h2><p>Volume and price used when a unit is sold.</p></div></div>
+    <div class="catalog-detail-table-wrap">
+      <table><tr><th>Name</th><th class="num">Volume (ml)</th><th class="num">Price</th><th>Status</th><th></th></tr>
+      {% for u in units %}<tr><td><b>{{ u.name }}</b></td><td class="num">{{ u.volume_ml }}</td><td class="num">{{ u.selling_price }}</td>
+      <td>{% if u.active %}<span class="pill ok">available</span>{% else %}<span class="pill bad">off</span>{% endif %}</td>
+      <td class="noprint">{% if can_manage %}<a class="btn ghost" href="{% url 'selling-unit-edit' product.pk u.pk %}">Edit</a>
+      <form method="post" action="{% url 'selling-unit-toggle' product.pk u.pk %}">{% csrf_token %}<button class="ghost" type="submit">{% if u.active %}Turn off{% else %}Turn on{% endif %}</button></form>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="5" class="muted">No selling units yet. This product can only be sold by the whole bottle.</td></tr>{% endfor %}</table>
+    </div>
+    {% if form %}<div class="catalog-detail-edit noprint">
+      <h2>Add a selling unit</h2>
+      <form method="post" action="{% url 'selling-unit-add' product.pk %}" class="catalog-detail-form-grid" autocomplete="off">{% csrf_token %}
+        <div>{{ form.name.label_tag }}{{ form.name }}</div>
+        <div>{{ form.volume_ml.label_tag }}{{ form.volume_ml }}</div>
+        <div>{{ form.selling_price.label_tag }}{{ form.selling_price }}</div>
+        <div class="catalog-detail-checkbox"><label>{{ form.active }} {{ form.active.label }}</label></div>
+        <div class="catalog-detail-form-actions"><button type="submit">Add selling unit</button></div>
+      </form>
+    </div>{% endif %}
+  </section>
+</div>
+{% endblock %}

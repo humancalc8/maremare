@@ -1,0 +1,9 @@
+[Unit]
+Description=Wines & Spirits POS: send unsigned eTIMS invoices
+
+[Service]
+Type=oneshot
+User=winespos
+Group=winespos
+WorkingDirectory=/opt/winespos/app
+ExecStart=/opt/winespos/venv/bin/python manage.py etims_retry

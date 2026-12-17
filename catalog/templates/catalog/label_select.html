@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}{% block title %}Print labels{% endblock %}
+{% block content %}
+<style>
+.label-print-form{display:grid;gap:18px;max-width:900px}
+.label-print-form .field{min-width:0}
+.label-print-form .field>label{display:block;margin-bottom:6px}
+.label-print-form textarea,.label-print-form select,.label-print-form input[type=number]{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.label-print-form textarea{min-height:120px;resize:vertical}
+.label-print-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.label-print-options{display:flex;flex-wrap:wrap;gap:10px 20px;margin:0;padding:0;border:0}
+.label-print-options legend{flex:0 0 100%;margin-bottom:8px;font-weight:700}
+.label-print-options label{display:inline-flex;align-items:center;gap:7px;margin:0;color:var(--text);white-space:nowrap}
+.label-print-options input{flex:0 0 auto}
+@media(max-width:700px){.label-print-controls{grid-template-columns:1fr}}
+</style>
+<h1>Shelf, barcode &amp; QR labels</h1>
+<form method="get" action="/manage/labels/print/" class="card label-print-form">
+  <div class="field"><label for="codes">Codes to print (scan each one, Enter adds a new line)</label><textarea id="codes" name="codes" rows="5" data-autofocus data-camera-scan data-camera-keep-open></textarea></div>
+  <div class="label-print-controls">
+    <div class="field"><label for="shelf">Or a whole shelf</label><select id="shelf" name="shelf"><option value="">(use the codes)</option>{% for s in shelves %}<option value="{{ s.pk }}">{{ s.code }} {{ s.name }} ({{ s.n }})</option>{% endfor %}</select></div>
+    <div class="field"><label for="size">Label size</label><select id="size" name="size">{% for k, d in sizes %}<option value="{{ k }}"{% if k == default_size %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="copies">Copies of each</label><input id="copies" name="copies" type="number" min="1" max="100" value="1"></div>
+  </div>
+  {% if preselect %}<input type="hidden" name="product" value="{{ preselect }}">{% endif %}
+  <fieldset class="label-print-options">
+    <legend>On the label</legend>
+    <label><input type="checkbox" name="price" value="1" checked>Price</label>
+    <label><input type="checkbox" name="barcode" value="1" checked>Barcode</label>
+    <label><input type="checkbox" name="qr" value="1">QR code</label>
+    <label><input type="checkbox" name="code" value="1" checked>Code text</label>
+    <label><input type="checkbox" name="brand" value="1">Brand</label>
+    <label><input type="checkbox" name="showshelf" value="1">Shelf code</label>
+  </fieldset>
+  <div class="actions"><button type="submit">Preview labels</button></div>
+</form>{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "core/base.html" %}{% block title %}Tills &amp; sales{% endblock %}
+{% block content %}
+<style>
+.till-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin:16px 0 24px}
+.till-summary-card{min-width:0;padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 6px 18px rgba(35,31,30,.08)}
+.till-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.till-card-head h2{margin:0;font:700 19px var(--serif);color:var(--text)}
+.till-state{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.till-state.open{background:rgba(47,122,87,.12);color:var(--ok)}
+.till-state.closed{background:var(--hover);color:var(--muted)}
+.till-details{display:grid;gap:0;margin:8px 0 0}
+.till-details>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
+.till-details dt{color:var(--muted);font-size:12px}
+.till-details dd{max-width:65%;margin:0;color:var(--text);font-size:13px;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.till-closed-note{margin:14px 0;color:var(--muted);font-size:13px}
+.till-today{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;margin-top:12px;padding:12px;border-radius:10px;background:var(--glass-hi)}
+.till-kpi span{display:block;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.till-kpi strong{display:block;margin-top:5px;color:var(--text);font-size:19px;font-variant-numeric:tabular-nums}
+.till-kpi:last-child strong{font-size:16px}
+@media(max-width:480px){.till-summary-card{padding:14px}.till-today{grid-template-columns:1fr 1.2fr}}
+</style>
+<h1>Tills &amp; sales</h1>
+{% if can_manage_till_connections %}<p><a class="btn" href="/manage/till-connections/">Configure local tablet connections</a></p>{% endif %}
+<div class="till-summary-grid">
+{% for t in tills %}<article class="till-summary-card">
+  <div class="till-card-head">
+    <h2>{{ t.till.name }}</h2>
+    <span class="till-state{% if t.shift %} open{% else %} closed{% endif %}">{% if t.shift %}Shift open{% else %}Closed{% endif %}</span>
+  </div>
+  {% if t.shift %}
+  <dl class="till-details">
+    <div><dt>Cashier</dt><dd>{{ t.shift.cashier.display_name }}</dd></div>
+    <div><dt>Started</dt><dd>{{ t.shift.opened_at|time:"H:i" }}</dd></div>
+    <div><dt>Authorized by</dt><dd>{% if t.shift.authorized_by_id == t.shift.cashier_id %}Owner{% else %}{{ t.shift.authorized_by.display_name }}{% endif %}</dd></div>
+    <div><dt>Opening float</dt><dd>KES {{ t.shift.opening_float }}</dd></div>
+  </dl>
+  {% else %}<p class="till-closed-note">No open shift on this till.</p>{% endif %}
+  <div class="till-today">
+    <div class="till-kpi"><span>Sales today</span><strong>{{ t.count }}</strong></div>
+    <div class="till-kpi"><span>Sales value</span><strong>KES {{ t.total }}</strong></div>
+  </div>
+</article>{% endfor %}
+</div>
+
+<h2>KRA eTIMS</h2>
+<div class="card">
+{% if etims_on %}
+  <p>Switched on. Signed: <b>{{ etims_counts.SUBMITTED|default:0 }}</b> &middot; Waiting: <b>{{ etims_counts.PENDING|default:0 }}</b> &middot; Rejected: <b>{{ etims_counts.REJECTED|default:0 }}</b></p>
+  {% if etims_problems %}<p class="muted">Not ready: {{ etims_problems|join:"; " }}</p>{% endif %}
+{% else %}
+  <p>Switched off. Receipts are not KRA tax invoices.</p>
+{% endif %}
+</div>
+
+<h2>Latest sales</h2>
+<table><thead><tr><th>Receipt</th><th>Time</th><th>Till</th><th>Cashier</th><th class="num">Total</th><th>eTIMS</th><th></th></tr></thead><tbody>
+{% for s in recent %}<tr><td>{{ s.number }}</td><td>{{ s.completed_at|date:"d M H:i" }}</td><td>{{ s.till.name }}</td><td>{{ s.cashier.display_name }}</td><td class="num">{{ s.total }}</td>
+<td>{% if s.etims %}{% if s.etims.status == REJECTED %}<span class="pill bad">rejected</span>{% elif s.etims.status == "SUBMITTED" %}<span class="pill ok">signed</span>{% else %}<span class="pill">waiting</span>{% endif %}{% else %}<span class="muted">-</span>{% endif %}</td>
+<td>{% if can_reprint %}<form method="post" action="/manage/sales/{{ s.pk }}/reprint/" target="_blank">{% csrf_token %}<button class="ghost" type="submit">Reprint (duplicate)</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No completed sales yet.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Label preview</title>
+<style>
+  @page { size: {% if size.page %}{{ size.page }}{% else %}{{ size.w }}mm {{ size.h }}mm{% endif %}; margin:0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Arial,sans-serif; color:#000; background:#e5e7eb; }
+  .bar { position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#222;color:#fff;font-size:14px; }
+  .bar button { padding:7px 14px;font-size:14px;margin-left:8px; }
+  .preview-note { margin:16px auto 0;text-align:center;color:#333;font-size:14px; }
+  .sheet { display:grid;grid-template-columns:repeat({{ size.cols }},{{ size.w }}mm); }
+  .sheet.a4 { width:210mm;height:297mm;grid-auto-rows:{{ size.h }}mm;justify-content:center;align-content:center;
+    margin:18px auto;background:#fff;box-shadow:0 2px 18px #0004; }
+  .label { width:{{ size.w }}mm;height:{{ size.h }}mm;padding:1.5mm 2mm;overflow:hidden;display:flex;flex-direction:column;
+    justify-content:space-between;page-break-inside:avoid; }
+  .sheet.a4 .label { border:0.1mm dotted #bbb; }
+  .sheet.roll .label { page-break-after:always; }
+  .sheet.roll .label:last-child { page-break-after:auto; }
+  .name { font-size:{% if size.h < 30 %}8{% else %}10{% endif %}pt;font-weight:700;line-height:1.1;
+    max-height:{% if size.h < 30 %}8{% else %}11{% endif %}mm;overflow:hidden; }
+  .meta { font-size:6.5pt;color:#222; }
+  .price { font-size:{% if size.h < 30 %}12{% else %}16{% endif %}pt;font-weight:800; }
+  .codes { display:flex;align-items:flex-end;gap:2mm;min-height:0; }
+  .bars { flex:1;height:{% if size.h < 30 %}8{% else %}11{% endif %}mm; }
+  .bars svg { width:100%;height:100%; }
+  .qr { width:{% if size.h < 30 %}10{% else %}13{% endif %}mm;height:{% if size.h < 30 %}10{% else %}13{% endif %}mm; }
+  .qr svg { width:100%;height:100%; }
+  .txt { font-size:7pt;letter-spacing:.04em;text-align:center; }
+  @media print {
+    body { background:#fff; }
+    .bar,.preview-note { display:none; }
+    .sheet.a4 { margin:0;box-shadow:none;page-break-after:always;break-after:page; }
+    .sheet.a4.last { page-break-after:auto;break-after:auto; }
+    .sheet.a4 .label { border:0!important; }
+  }
+</style></head><body>
+<div class="bar">
+  <span>{{ sheet|length }} label{{ sheet|length|pluralize }} &middot; {{ size.description }}{% if size.page %} &middot; {{ pages|length }} A4 page{{ pages|length|pluralize }}{% endif %}</span>
+  <span><button type="button" onclick="window.print()">Print</button><button type="button" onclick="history.back()">Close preview</button></span>
+</div>
+{% if size.page %}<p class="preview-note">A4 print preview &middot; one sheet per page</p>{% endif %}
+{% for page in pages %}
+<div class="sheet{% if size.page %} a4{% if forloop.last %} last{% endif %}{% else %} roll{% endif %}"{% if size.page %} aria-label="A4 label sheet {{ forloop.counter }}"{% endif %}>
+{% for item in page %}
+<div class="label">
+  <div><div class="name">{{ item.product.name }}</div>
+  {% if opts.brand or opts.shelf %}<div class="meta">{% if opts.brand and item.product.brand %}{{ item.product.brand.name }}{% endif %}{% if opts.shelf and item.shelf %} &middot; Shelf {{ item.shelf }}{% endif %}</div>{% endif %}</div>
+  {% if opts.price %}<div class="price">KES {{ item.product.selling_price }}</div>{% endif %}
+  <div>
+    <div class="codes">{% if opts.barcode %}<div class="bars">{{ item.bars|safe }}</div>{% endif %}{% if opts.qr %}<div class="qr">{{ item.qr|safe }}</div>{% endif %}</div>
+    {% if opts.code %}<div class="txt">{{ item.code }}</div>{% endif %}
+  </div>
+</div>
+{% endfor %}
+</div>
+{% endfor %}
+<script>document.addEventListener("keydown",function(e){if(e.key==="Escape"){history.back();}});</script>
+</body></html>

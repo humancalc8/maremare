@@ -1,0 +1,437 @@
+
+{% extends "core/base.html" %}
+{% block title %}Stock Taking{% endblock %}
+
+{% block content %}
+<style>
+.stocktake-overview {
+    --st-ink: #17243a;
+    --st-blue: #174ea6;
+    --st-red: #d71920;
+    --st-border: #e3e8ef;
+    --st-muted: #64748b;
+    --st-soft: #f5f7fa;
+}
+
+.stocktake-overview .page-head {
+    margin-bottom: 20px;
+}
+
+.stocktake-overview .page-head h1 {
+    margin: 0 0 6px;
+    color: var(--st-ink);
+    font-size: clamp(23px, 3vw, 30px);
+    font-weight: 750;
+    letter-spacing: -.5px;
+}
+
+.stocktake-overview .sub {
+    margin: 0;
+    color: var(--st-muted);
+    font-size: 13px;
+}
+
+.stocktake-overview .panel {
+    padding: 19px;
+    margin-bottom: 17px;
+    border: 1px solid var(--st-border);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.stocktake-overview .panel h2 {
+    margin: 0 0 6px;
+    color: var(--st-ink);
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.stocktake-overview .panel-description {
+    margin: 0 0 17px;
+    color: var(--st-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.stocktake-overview .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.stocktake-overview .form-grid .full {
+    grid-column: 1 / -1;
+}
+
+.stocktake-overview label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--st-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.stocktake-overview input,
+.stocktake-overview select {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 1px solid var(--st-border);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--st-ink);
+    font: inherit;
+    font-size: 13px;
+}
+
+.stocktake-overview input:focus,
+.stocktake-overview select:focus {
+    outline: 2px solid rgba(23, 78, 166, .15);
+    border-color: var(--st-blue);
+}
+
+.stocktake-overview button,
+.stocktake-overview .action-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 41px;
+    padding: 9px 15px;
+    border: 1px solid var(--st-blue);
+    border-radius: 9px;
+    background: var(--st-blue);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.stocktake-overview button:hover,
+.stocktake-overview .action-link:hover {
+    filter: brightness(.94);
+}
+
+.stocktake-overview .secondary-link {
+    border-color: var(--st-border);
+    background: #fff;
+    color: var(--st-ink);
+}
+
+.stocktake-overview .helper {
+    margin: 13px 0 0;
+    color: var(--st-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.stocktake-overview .session-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.stocktake-overview .session-heading h2 {
+    margin: 0;
+}
+
+.stocktake-overview .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.stocktake-overview table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.stocktake-overview th {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--st-border);
+    background: var(--st-soft);
+    color: var(--st-muted);
+    font-size: 11px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.stocktake-overview td {
+    padding: 13px 10px;
+    border-bottom: 1px solid var(--st-border);
+    color: var(--st-ink);
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.stocktake-overview tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.stocktake-overview .session-name {
+    font-weight: 750;
+}
+
+.stocktake-overview .muted {
+    margin-top: 4px;
+    color: var(--st-muted);
+    font-size: 11px;
+}
+
+.stocktake-overview .status {
+    display: inline-flex;
+    padding: 5px 9px;
+    border: 1px solid var(--st-border);
+    border-radius: 20px;
+    background: var(--st-soft);
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.stocktake-overview .open-link {
+    color: var(--st-blue);
+    font-weight: 750;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.stocktake-overview .open-link:hover {
+    text-decoration: underline;
+}
+
+.stocktake-overview .empty-state {
+    padding: 30px 12px;
+    color: var(--st-muted);
+    text-align: center;
+    font-size: 13px;
+}
+
+@media(max-width: 650px) {
+    .stocktake-overview .panel {
+        padding: 14px;
+    }
+
+    .stocktake-overview .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stocktake-overview .form-grid .full {
+        grid-column: auto;
+    }
+
+    .stocktake-overview .form-grid button,
+    .stocktake-overview .action-link {
+        width: 100%;
+    }
+
+    .stocktake-overview .table-wrap {
+        overflow: visible;
+    }
+
+    .stocktake-overview table,
+    .stocktake-overview tbody,
+    .stocktake-overview tr,
+    .stocktake-overview td {
+        display: block;
+        width: 100%;
+    }
+
+    .stocktake-overview thead {
+        display: none;
+    }
+
+    .stocktake-overview tbody tr {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--st-border);
+    }
+
+    .stocktake-overview tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .stocktake-overview td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 3px;
+        border: 0;
+        text-align: right;
+    }
+
+    .stocktake-overview td::before {
+        content: attr(data-label);
+        color: var(--st-muted);
+        font-size: 11px;
+        font-weight: 650;
+        text-align: left;
+    }
+
+    .stocktake-overview td:first-child {
+        display: block;
+        padding-bottom: 10px;
+        text-align: left;
+    }
+
+    .stocktake-overview td:first-child::before {
+        display: none;
+    }
+
+    .stocktake-overview td:last-child {
+        justify-content: flex-end;
+        padding-top: 10px;
+    }
+
+    .stocktake-overview td:last-child::before {
+        display: none;
+    }
+
+    .stocktake-overview td[colspan] {
+        display: block;
+        text-align: center;
+    }
+
+    .stocktake-overview td[colspan]::before {
+        display: none;
+    }
+}
+</style>
+
+<div class="stocktake-overview">
+
+    <div class="page-head">
+        <h1>Stock Taking</h1>
+        <p class="sub">
+            Physical counts, AI-assisted estimates and controlled stock reconciliation.
+        </p>
+    </div>
+
+    {% if can_manage %}
+    <section class="panel">
+        <h2>Start a stocktake</h2>
+        <p class="panel-description">
+            Create a physical stock-counting session. Choose a category
+            or include all active products.
+        </p>
+
+        <form method="post" class="form-grid">
+            {% csrf_token %}
+
+            <div>
+                <label for="stocktake-name">Session name</label>
+                <input
+                    id="stocktake-name"
+                    name="name"
+                    placeholder="e.g. Weekly groceries count"
+                >
+            </div>
+
+            <div>
+                <label for="stocktake-category">Category (optional)</label>
+                <select id="stocktake-category" name="category">
+                    <option value="">All active products</option>
+                    {% for c in categories %}
+                    <option value="{{ c.pk }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="full">
+                <label for="stocktake-notes">Notes</label>
+                <input
+                    id="stocktake-notes"
+                    name="notes"
+                    maxlength="250"
+                    placeholder="Area, shelf or counting instructions"
+                >
+            </div>
+
+            <div class="full">
+                <button type="submit">Start stocktake</button>
+            </div>
+        </form>
+
+        <p class="helper">
+            Sales and receiving can continue. The system reconciles
+            stock movements made while counting.
+        </p>
+    </section>
+
+    <p>
+        <a class="action-link secondary-link"
+           href="{% url 'stocktake-quick-product' %}">
+            Add unbarcoded product
+        </a>
+    </p>
+    {% endif %}
+
+    <section class="panel">
+        <div class="session-heading">
+            <h2>Stocktake sessions</h2>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Session</th>
+                        <th>Status</th>
+                        <th>Products</th>
+                        <th>Created by</th>
+                        <th>Date</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for s in sessions %}
+                    <tr>
+                        <td data-label="Session">
+                            <div class="session-name">{{ s.name }}</div>
+                            {% if s.category %}
+                            <div class="muted">{{ s.category.name }}</div>
+                            {% endif %}
+                        </td>
+
+                        <td data-label="Status">
+                            <span class="status">{{ s.get_status_display }}</span>
+                        </td>
+
+                        <td data-label="Products">
+                            {{ s.counts.count }}
+                        </td>
+
+                        <td data-label="Created by">
+                            {{ s.created_by }}
+                        </td>
+
+                        <td data-label="Date">
+                            {{ s.created_at|date:"d M Y H:i" }}
+                        </td>
+
+                        <td>
+                            <a class="open-link"
+                               href="{% url 'stocktake-detail' s.pk %}">
+                                Open session
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            No stocktake sessions yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

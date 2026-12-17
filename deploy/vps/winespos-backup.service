@@ -1,0 +1,10 @@
+[Unit]
+Description=Wines & Spirits POS nightly backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=winespos
+Group=winespos
+WorkingDirectory=/opt/winespos/app
+ExecStart=/opt/winespos/venv/bin/python manage.py backup_db

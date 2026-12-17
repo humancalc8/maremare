@@ -1,0 +1,625 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Matumizi | Mare Mare POS</title>
+
+    <style>
+        :root {
+            --navy: #17243a;
+            --navy-light: #263852;
+            --red: #d71920;
+            --bg: #f3f5f8;
+            --white: #ffffff;
+            --text: #202b3c;
+            --muted: #738096;
+            --border: #e3e8ef;
+            --green: #16794a;
+            --shadow: 0 8px 30px rgba(24, 39, 61, .07);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 14px;
+        }
+
+        button, input, select, textarea {
+            font: inherit;
+        }
+
+        .topbar {
+            background: var(--navy);
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .brand {
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: .3px;
+        }
+
+        .brand small {
+            display: block;
+            margin-top: 4px;
+            color: #c4cfdd;
+            font-size: 11px;
+            font-weight: 400;
+        }
+
+        .back-link {
+            color: white;
+            text-decoration: none;
+            border: 1px solid rgba(255,255,255,.3);
+            border-radius: 7px;
+            padding: 10px 14px;
+            font-weight: 700;
+        }
+
+        .back-link:hover {
+            background: rgba(255,255,255,.1);
+        }
+
+        .container {
+            width: min(1050px, calc(100% - 30px));
+            margin: 26px auto 50px;
+        }
+
+        .heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--navy);
+            font-size: 27px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            margin: 7px 0 0;
+            line-height: 1.5;
+        }
+
+        .shift-card {
+            background: var(--navy);
+            color: white;
+            padding: 15px 18px;
+            border-radius: 10px;
+            min-width: 210px;
+        }
+
+        .shift-card small {
+            display: block;
+            color: #bfcada;
+            margin-bottom: 6px;
+        }
+
+        .shift-card strong {
+            font-size: 15px;
+        }
+
+        .shift-card span {
+            display: block;
+            margin-top: 5px;
+            font-size: 12px;
+            color: #cbd4df;
+        }
+
+        .messages {
+            margin-bottom: 18px;
+        }
+
+        .message {
+            padding: 13px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: white;
+            border: 1px solid var(--border);
+        }
+
+        .message.success {
+            color: var(--green);
+            border-left: 4px solid var(--green);
+        }
+
+        .message.error {
+            color: #a32127;
+            border-left: 4px solid var(--red);
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+
+        .panel-heading {
+            padding: 19px 22px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-heading h2 {
+            margin: 0;
+            font-size: 17px;
+            color: var(--navy);
+        }
+
+        .panel-heading p {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .form-body {
+            padding: 22px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .field {
+            min-width: 0;
+        }
+
+        .field.full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #39485e;
+            margin-bottom: 8px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 13px;
+            border: 1px solid #d9e0e9;
+            border-radius: 7px;
+            background: white;
+            color: var(--text);
+            outline: none;
+            min-height: 43px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #526c91;
+            box-shadow: 0 0 0 3px rgba(82,108,145,.10);
+        }
+
+        textarea {
+            min-height: 85px;
+            resize: vertical;
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: 11px;
+            display: block;
+            margin-top: 7px;
+            line-height: 1.5;
+        }
+
+        .payment-note {
+            background: #f4f6f9;
+            padding: 12px 14px;
+            border-radius: 7px;
+            color: #536176;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-top: 17px;
+        }
+
+        .form-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 23px;
+            padding-top: 19px;
+            border-top: 1px solid var(--border);
+        }
+
+        .form-actions small {
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .submit-btn {
+            background: var(--red);
+            color: white;
+            border: 0;
+            padding: 13px 22px;
+            border-radius: 7px;
+            font-weight: 700;
+            cursor: pointer;
+            min-height: 45px;
+        }
+
+        .submit-btn:hover {
+            background: #b9151b;
+        }
+
+        .submit-btn:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 600px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 14px 17px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        th {
+            background: #f8f9fb;
+            color: #647188;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+        }
+
+        td {
+            font-size: 13px;
+        }
+
+        td.amount {
+            font-weight: 800;
+            color: var(--navy);
+        }
+
+        .status {
+            display: inline-block;
+            background: #e9f6ef;
+            color: #16794a;
+            padding: 5px 8px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .empty {
+            padding: 35px 20px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        @media (max-width: 650px) {
+            .topbar {
+                padding: 14px 15px;
+            }
+
+            .container {
+                margin-top: 19px;
+            }
+
+            .heading {
+                flex-direction: column;
+            }
+
+            .shift-card {
+                width: 100%;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .field.full {
+                grid-column: auto;
+            }
+
+            .form-body {
+                padding: 17px;
+            }
+
+            .form-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .submit-btn {
+                width: 100%;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        MARE MARE
+        <small>GENERAL SHOP · POINT OF SALE</small>
+    </div>
+
+    <a class="back-link" href="/pos/sell/">
+        ← Back to POS
+    </a>
+</header>
+
+<main class="container">
+
+    <section class="heading">
+        <div>
+            <h1>Matumizi</h1>
+            <p class="subtitle">
+                Record shop expenses and attach supporting evidence.
+            </p>
+        </div>
+
+        <div class="shift-card">
+            <small>YOUR ACTIVE SHIFT</small>
+            <strong>{{ shift.till.name }}</strong>
+            <span>
+                Till {{ shift.till.number }} ·
+                {{ request.user.display_name }}
+            </span>
+        </div>
+    </section>
+
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="message {{ message.tags }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Record a shop expense</h2>
+            <p>
+                Enter the correct amount and attach a receipt or photo where available.
+            </p>
+        </div>
+
+        <form method="post"
+              enctype="multipart/form-data"
+              autocomplete="off"
+              id="expense-form">
+
+            {% csrf_token %}
+
+            <div class="form-body">
+
+                <div class="form-grid">
+
+                    <div class="field">
+                        <label for="category">Expense category *</label>
+                        <select id="category" name="category" required>
+                            <option value="">Select category</option>
+                            {% for category in categories %}
+                            <option value="{{ category.pk }}"
+                                {% if form_data.category == category.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="amount">Amount (KSh) *</label>
+                        <input
+                            id="amount"
+                            name="amount"
+                            type="number"
+                            min="0.01"
+                            max="10000000"
+                            step="0.01"
+                            placeholder="e.g. 250"
+                            value="{{ form_data.amount|default:'' }}"
+                            required>
+                    </div>
+
+                    <div class="field full">
+                        <label for="description">What was the money used for? *</label>
+                        <textarea
+                            id="description"
+                            name="description"
+                            maxlength="200"
+                            placeholder="e.g. Lunch for two shop attendants"
+                            required>{{ form_data.description|default:'' }}</textarea>
+                    </div>
+
+                    <div class="field">
+                        <label for="payee">Recipient name</label>
+                        <input
+                            id="payee"
+                            name="payee"
+                            maxlength="120"
+                            placeholder="Who received the money?"
+                            value="{{ form_data.payee|default:'' }}">
+                    </div>
+
+                    <div class="field">
+                        <label for="recipient_phone">Recipient phone</label>
+                        <input
+                            id="recipient_phone"
+                            name="recipient_phone"
+                            type="tel"
+                            maxlength="20"
+                            placeholder="07XXXXXXXX"
+                            value="{{ form_data.recipient_phone|default:'' }}">
+                    </div>
+
+                    <div class="field">
+                        <label for="paid_from">Where did the money come from? *</label>
+                        <select id="paid_from" name="paid_from" required>
+                            {% for code, label in paid_from %}
+                            <option value="{{ code }}"
+                                {% if form_data.paid_from == code %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="reference">M-PESA / receipt reference</label>
+                        <input
+                            id="reference"
+                            name="reference"
+                            maxlength="60"
+                            placeholder="Transaction code or receipt number"
+                            value="{{ form_data.reference|default:'' }}">
+                    </div>
+
+                    <div class="field full">
+                        <label for="evidence">Upload receipt or evidence</label>
+                        <input
+                            id="evidence"
+                            name="evidence"
+                            type="file"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf">
+                        <span class="hint">
+                            Accepted formats: JPG, PNG, WEBP and PDF. Maximum file size: 8 MB.
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="payment-note">
+                    <strong>Important:</strong>
+                    If you select cash taken from the till drawer, the expense
+                    will automatically be linked to your current shift and
+                    deducted from the expected drawer cash. Other payment
+                    sources will not reduce the till drawer.
+                </div>
+
+                <div class="form-actions">
+                    <small>
+                        Your submission is permanently recorded.
+                        Contact your supervisor if you make a mistake.
+                    </small>
+
+                    <button class="submit-btn" type="submit" id="submit-btn">
+                        Record expense
+                    </button>
+                </div>
+
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>My recent expenses</h2>
+            <p>Only expenses recorded under your cashier account are shown here.</p>
+        </div>
+
+        {% if own_expenses %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date and time</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Payment source</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for expense in own_expenses %}
+                    <tr>
+                        <td>{{ expense.recorded_at|date:"d M Y, h:i A" }}</td>
+                        <td>{{ expense.category.name }}</td>
+                        <td>{{ expense.description }}</td>
+                        <td>{{ expense.get_paid_from_display }}</td>
+                        <td class="amount">
+                            KSh {{ expense.amount|floatformat:2 }}
+                        </td>
+                        <td>
+                            {% if expense.is_void %}
+                                <span class="status" style="background:#fdebec;color:#a32127;">
+                                    VOIDED
+                                </span>
+                            {% else %}
+                                <span class="status">RECORDED</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">
+            You have not recorded any expenses yet.
+        </div>
+        {% endif %}
+    </section>
+
+</main>
+
+<script>
+(function () {
+    const form = document.getElementById("expense-form");
+    const button = document.getElementById("submit-btn");
+    const evidence = document.getElementById("evidence");
+
+    form.addEventListener("submit", function (event) {
+        if (evidence.files.length) {
+            const file = evidence.files[0];
+
+            if (file.size > 8 * 1024 * 1024) {
+                event.preventDefault();
+                alert("The evidence file must not exceed 8 MB.");
+                return;
+            }
+        }
+
+        button.disabled = true;
+        button.textContent = "Recording expense...";
+    });
+})();
+</script>
+
+</body>
+</html>

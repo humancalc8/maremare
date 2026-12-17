@@ -1,0 +1,93 @@
+<!-- POS add-on: 4 colour themes + click/tap fixes. Paste just above </body>. -->
+<style>
+:root{--side-accent:#c9aa6b}
+
+/* Brass is your original. These are the other three. */
+html[data-accent="ocean"]{--side-accent:#62b0ff}
+html[data-accent="emerald"]{--side-accent:#4fd1a1}
+html[data-accent="plum"]{--side-accent:#c79bf2}
+
+html[data-theme="dark"][data-accent="ocean"]{--bg:#0b121b;--surface:#111b27;--surface2:#172433;--surface3:#203044;--line:#233347;--line2:#35495f;--accent:#62b0ff;--accent-ink:#04121f;--accent-soft:rgba(98,176,255,.15)}
+html[data-theme="dark"][data-accent="emerald"]{--bg:#0b1411;--surface:#111d19;--surface2:#172721;--surface3:#20332c;--line:#24382f;--line2:#355044;--accent:#4fd1a1;--accent-ink:#04170f;--accent-soft:rgba(79,209,161,.14)}
+html[data-theme="dark"][data-accent="plum"]{--bg:#130f19;--surface:#1b1524;--surface2:#241c30;--surface3:#30263f;--line:#332942;--line2:#493c5e;--accent:#c79bf2;--accent-ink:#1a0b29;--accent-soft:rgba(199,155,242,.15)}
+
+html[data-theme="light"][data-accent="ocean"]{--bg:#e2eaf3;--surface2:#eef4fa;--accent:#1262b3;--accent-soft:rgba(18,98,179,.11)}
+html[data-theme="light"][data-accent="emerald"]{--bg:#e0ede8;--surface2:#eef6f3;--accent:#0f7355;--accent-soft:rgba(15,115,85,.11)}
+html[data-theme="light"][data-accent="plum"]{--bg:#ebe5f1;--surface2:#f5f1f9;--accent:#73409f;--accent-soft:rgba(115,64,159,.11)}
+
+/* make the dark sidebar and power screen follow the theme */
+.sidebar-avatar{border-color:var(--side-accent);color:var(--side-accent)}
+.sidebar-item.active::before,.k8-intelligence-side .ki-ai-tag{background:var(--side-accent)}
+.sidebar-item:hover .sidebar-icon,.sidebar-item.active .sidebar-icon,.k8-intelligence-side,.k8-intelligence-side .sidebar-icon{color:var(--side-accent)}
+.k8-intelligence-side{border-color:var(--side-accent)}
+.sidebar-item:focus-visible,.sidebar-close:focus-visible,.sidebar-label:focus-visible{outline-color:var(--side-accent)}
+.off-screen button{border-color:var(--side-accent);color:var(--side-accent)}
+
+/* colour picker */
+.accents{display:inline-flex;align-items:center;gap:6px}
+.accents button{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid transparent;cursor:pointer;background:var(--sw);box-shadow:0 0 0 1px rgba(127,127,127,.6)}
+.accents button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--sw)}
+.sidebar-navigation .accents{display:flex;gap:14px;padding:12px 26px}
+.sidebar-navigation .accents button{width:34px;height:34px}
+
+/* clicks and taps */
+button,a,[role="button"],[data-act]{touch-action:manipulation}
+#msg{pointer-events:none}
+#msg a{pointer-events:auto}
+@media (pointer:coarse){
+  td.qty button,td button[data-rm]{width:36px;height:36px}
+  .accents button{width:32px;height:32px}
+  .theme-toggle,#power,#pwa-install{height:40px;min-width:40px}
+}
+</style>
+<script>
+(function () {
+  "use strict";
+  var THEMES = [["brass","Brass","#c9aa6b"],["ocean","Ocean","#3d93e8"],["emerald","Emerald","#2fb385"],["plum","Plum","#a46fd6"]];
+  var root = document.documentElement, current = "brass";
+  try { current = localStorage.getItem("pos-accent") || "brass"; } catch (e) {}
+  if (!THEMES.some(function (t) { return t[0] === current; })) current = "brass";
+
+  function picker() {
+    var box = document.createElement("div");
+    box.className = "accents";
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Theme colour");
+    THEMES.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.title = t[1];
+      b.setAttribute("aria-label", t[1] + " colour theme");
+      b.setAttribute("data-accent-set", t[0]);
+      b.style.setProperty("--sw", t[2]);
+      b.addEventListener("click", function () { apply(t[0]); });
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function apply(name) {
+    current = name;
+    root.setAttribute("data-accent", name);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-accent-set]"), function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-accent-set") === name));
+    });
+    try { localStorage.setItem("pos-accent", name); } catch (e) {}
+  }
+
+  var bar = document.querySelector(".bar"), toggle = bar && bar.querySelector(".theme-toggle");
+  if (bar) bar.insertBefore(picker(), toggle);
+  var nav = document.querySelector(".sidebar-navigation");
+  if (nav) nav.appendChild(picker());
+  apply(current);
+
+  /* Say why a sale button does nothing while the till has not loaded. */
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("#actionbar [data-act]")) return;
+    var till = document.getElementById("till"), msg = document.getElementById("msg");
+    if (till && msg && till.textContent === "-") {
+      msg.textContent = "The till has not loaded. Check the server connection and that your shift is open, then reload.";
+      msg.className = "err";
+    }
+  });
+})();
+</script>

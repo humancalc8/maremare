@@ -1,0 +1,133 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K8 Intelligence</title>
+<link rel="stylesheet" href="{% static 'core/theme.css' %}">
+<style>
+:root{--ki-bg:#f4f5f7;--ki-card:#fff;--ki-text:#172033;--ki-muted:#64748b;--ki-line:#e2e8f0;--ki-red:#d71920;--ki-blue:#174ea6}
+[data-theme="dark"]{--ki-bg:#151a23;--ki-card:#202938;--ki-text:#edf2f8;--ki-muted:#a5b1c2;--ki-line:#344154}
+*{box-sizing:border-box}body{margin:0;background:var(--ki-bg);color:var(--ki-text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 40px}.top{display:flex;align-items:center;gap:14px;margin-bottom:22px}.logo{width:48px;height:48px;border-radius:14px;background:var(--ki-red);color:white;display:grid;place-items:center;font-size:21px;font-weight:900}.top h1{margin:0;font-size:23px}.top p{margin:3px 0 0;color:var(--ki-muted)}.back{margin-left:auto;color:var(--ki-blue);text-decoration:none;font-weight:700}
+.panel{background:var(--ki-card);border:1px solid var(--ki-line);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px #0f172a0d}.intro{padding:22px;border-bottom:1px solid var(--ki-line)}.intro h2{margin:0 0 5px;font-size:17px}.intro p{margin:0;color:var(--ki-muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.chip{border:1px solid var(--ki-line);border-radius:999px;background:transparent;color:var(--ki-text);padding:8px 12px;cursor:pointer}.chip:hover{border-color:var(--ki-red)}
+#messages{height:min(54vh,540px);overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}.msg{max-width:88%;padding:12px 15px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{align-self:flex-start;background:var(--ki-bg);border:1px solid var(--ki-line)}.user{align-self:flex-end;background:var(--ki-blue);color:white}.composer{display:flex;gap:10px;padding:15px;border-top:1px solid var(--ki-line)}textarea{flex:1;resize:vertical;min-height:48px;max-height:140px;border:1px solid var(--ki-line);border-radius:12px;background:var(--ki-bg);color:var(--ki-text);padding:13px;font:inherit}button.send{border:0;border-radius:12px;background:var(--ki-red);color:white;padding:0 22px;font-weight:800;cursor:pointer}.send:disabled{opacity:.5;cursor:wait}.foot{padding:0 18px 15px;color:var(--ki-muted);font-size:11px}.restricted{color:var(--ki-red);font-weight:800}
+.stock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;width:min(100%,780px)}
+.stock-card{min-width:0;overflow:hidden;border:1px solid var(--ki-line);border-radius:12px;background:var(--ki-card);color:var(--ki-text)}
+.stock-card img,.stock-photo-empty{display:block;width:100%;height:126px;object-fit:contain;background:#f1f3f6}
+.stock-photo-empty{display:grid;place-items:center;color:#8290a1;font-size:12px}
+.stock-card-info{padding:10px;display:grid;gap:4px}
+.stock-card-info strong{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.stock-card-info small{font-size:10px;color:var(--ki-muted)}
+.stock-qty{font-size:12px;font-weight:800}
+.stock-price{font-size:11px;color:var(--ki-muted)}
+.stock-more{margin-top:12px;border:1px solid var(--ki-line);border-radius:9px;background:var(--ki-card);color:var(--ki-blue);padding:9px 12px;font-weight:800;cursor:pointer}
+.stock-more:disabled{opacity:.5;cursor:wait}
+.msg.bot:has(.stock-grid){max-width:100%;width:100%}
+@media(max-width:600px){.stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stock-card img,.stock-photo-empty{height:112px}}
+@media(max-width:600px){.wrap{padding:16px 10px}.msg{max-width:96%}.composer{flex-direction:column}.send{min-height:46px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="logo" aria-hidden="true">✦</div><div><h1>K8 Intelligence</h1><p>{{ shop_name }} &middot; Shop intelligence and operating assistant</p></div><a class="back" href="{% if is_managerial %}/manage/{% else %}/pos/sell/{% endif %}">Back to dashboard</a></div>
+  <section class="panel">
+    <div class="intro"><h2>Hello {{ display_name }}. What would you like to know?</h2>
+      {% if is_managerial %}<p>Ask naturally about {{ shop_name }}, stock, sales, products, customers, shelves, refunds or staff activity. You can greet K8 Intelligence, ask follow-up questions and request product images. Figures are calculated from recorded POS data.</p>
+      {% else %}<p>Hello! I can help with permitted POS operations and general questions. Management reports and sensitive shop information are restricted.</p>{% endif %}
+      <div class="chips">
+        {% if is_managerial %}
+        <button class="chip" data-question="Give me today's sales summary">Today's sales</button>
+        <button class="chip" data-question="Which products sold most in the last 7 days?">Top products</button>
+        <button class="chip" data-question="How many unique customers purchased this month?">Customer count</button>
+        <button class="chip" data-question="Show current stock and low stock products">Stock position</button>
+        <button class="chip" data-question="Review suspicious refund activity this month">Refund review</button>
+        {% else %}
+        <button class="chip" data-question="How do I scan a product?">Scan a product</button>
+        <button class="chip" data-question="How do I hold a sale?">Hold a sale</button>
+        <button class="chip" data-question="How do I find a product?">Find a product</button>
+        {% endif %}
+      </div>
+    </div>
+    <div id="messages" aria-live="polite"><div class="msg bot">K8 Intelligence is ready. {% if is_managerial %}Ask any shop, accounting, inventory or product question in your own words.{% else %}Ask for help with permitted POS operations.{% endif %}</div></div>
+    <form class="composer" id="chat-form"><textarea id="question" placeholder="Ask K8 Intelligence..." maxlength="2000" required></textarea><button class="send" id="send" type="submit">Send</button></form>
+    <div class="foot">K8 Intelligence uses recorded shop data. An activity flag is a prompt for review, not proof of misconduct.</div>
+  </section>
+</div>
+<script>
+(function(){
+ "use strict";
+ const form=document.getElementById('chat-form');
+ const input=document.getElementById('question');
+ const messages=document.getElementById('messages');
+ const send=document.getElementById('send');
+ const history=[];
+ const stockQuestion='Which products are currently in stock?';
+ function addText(text,who){
+  const el=document.createElement('div');el.className='msg '+who;el.textContent=text||'';
+  messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el;
+ }
+ function addProductCards(parent,products,currency){
+  if(!Array.isArray(products)||!products.length)return;
+  const grid=document.createElement('div');grid.className='stock-grid';
+  products.forEach(function(product){
+   const card=document.createElement('article');card.className='stock-card';
+   if(product.image_url){
+    const img=document.createElement('img');img.src=product.image_url;img.alt=product.name||'Product image';img.loading='lazy';
+    img.onerror=function(){const empty=document.createElement('div');empty.className='stock-photo-empty';empty.textContent='Image unavailable';img.replaceWith(empty);};
+    card.appendChild(img);
+   }else{
+    const empty=document.createElement('div');empty.className='stock-photo-empty';empty.textContent='No image available';card.appendChild(empty);
+   }
+   const info=document.createElement('div');info.className='stock-card-info';
+   const name=document.createElement('strong');name.textContent=product.name||'Unnamed product';info.appendChild(name);
+   const brand=document.createElement('small');brand.textContent=(product.brand?product.brand+' · ':'')+'SKU '+(product.sku||'—');info.appendChild(brand);
+   const qty=document.createElement('div');qty.className='stock-qty';qty.textContent='Stock: '+String(product.quantity)+' '+(product.unit||'units');info.appendChild(qty);
+   const shelf=document.createElement('small');shelf.textContent='Shelf: '+(product.shelf||'Unassigned');info.appendChild(shelf);
+   if(product.selling_price!==undefined){const price=document.createElement('div');price.className='stock-price';price.textContent='Selling price: '+(currency||'KES')+' '+product.selling_price;info.appendChild(price);}
+   if(!product.active){const inactive=document.createElement('small');inactive.textContent='Inactive — setup required';inactive.style.color='var(--ki-red)';info.appendChild(inactive);}
+   if(product.low_stock){const low=document.createElement('small');low.textContent='Low stock · reorder level '+product.reorder_level;low.style.color='var(--ki-red)';info.appendChild(low);}
+   card.appendChild(info);grid.appendChild(card);
+  });
+  parent.appendChild(grid);
+ }
+ function renderResponse(data,options){
+  const bubble=addText(data.answer||'I could not complete that request. Please try again.','bot');
+  if(Array.isArray(data.products)&&data.products.length){
+   addProductCards(bubble,data.products,data.stock&&data.stock.currency);
+   if(data.stock&&data.stock.has_more){
+    const more=document.createElement('button');more.type='button';more.className='stock-more';
+    more.textContent='Show next products';
+    more.addEventListener('click',function(){more.disabled=true;more.textContent='Loading…';ask(data.stock.question||stockQuestion,{stockOffset:data.stock.next_offset,silentUser:true});});
+    bubble.appendChild(more);
+   }
+  }
+  messages.scrollTop=messages.scrollHeight;
+  if(!options||!options.silentUser){history.push({role:'assistant',content:(data.answer||'').slice(0,700)});}
+ }
+ async function ask(q,options){
+  options=options||{};q=(q||'').trim();
+  if(!q||send.disabled)return;
+  if(!options.silentUser){addText(q,'user');history.push({role:'user',content:q.slice(0,700)});}
+  send.disabled=true;send.textContent='Thinking…';
+  try{
+   const csrf=(document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)||[])[1]||'';
+   const response=await fetch('/intelligence/api/chat/',{
+    method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},
+    body:JSON.stringify({question:q,history:history.slice(-6),stock_offset:options.stockOffset||0})
+   });
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.answer||'The request could not be completed.');
+   renderResponse(data,options);
+  }catch(error){
+   const message=error&&error.message?error.message:'Connection problem. Please try again.';
+   addText(message,'bot');
+  }finally{send.disabled=false;send.textContent='Send';if(!options.silentUser)input.focus();}
+ }
+ form.addEventListener('submit',function(event){event.preventDefault();const q=input.value;input.value='';ask(q);});
+ document.querySelectorAll('[data-question]').forEach(function(button){button.addEventListener('click',function(){ask(button.dataset.question);});});
+ input.addEventListener('keydown',function(event){if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();form.requestSubmit();}});
+})();
+</script>
+</body></html>

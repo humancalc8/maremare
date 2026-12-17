@@ -1,0 +1,74 @@
+{% extends "core/base.html" %}{% load static %}{% block title %}Charts{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'sales/charts.css' %}">{% endblock %}
+{% block content %}
+{% include "core/_report_tabs.html" %}
+<h1>Charts</h1>
+
+<form method="get" class="filter-form filter-form--dates charts-filter" aria-label="Filter charts by date">
+  <div><label for="f-from">From</label><input id="f-from" type="date" name="from" value="{{ day_from|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div>
+  <div><label for="f-to">To</label><input id="f-to" type="date" name="to" value="{{ day_to|date:'Y-m-d' }}" min="{{ day_from|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div>
+  <div class="filter-actions charts-filter-submit"><button type="submit">Apply dates</button></div>
+</form>
+<nav class="period-presets" aria-label="Quick date ranges">
+  <span>Quick ranges</span>
+  {% for label, a, b in presets %}<a class="btn ghost{% if label == selected_preset %} selected{% endif %}" href="?from={{ a|date:'Y-m-d' }}&amp;to={{ b|date:'Y-m-d' }}"{% if label == selected_preset %} aria-current="date"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+
+<div class="viz" id="viz">
+  <p class="msg error" id="viz-err" hidden>The charts could not be loaded. Check the server and try again.</p>
+  <div class="kpis">
+    <div class="kpi"><span>Total sales</span><b id="k-total">-</b></div>
+    <div class="kpi"><span>Number of sales</span><b id="k-count">-</b></div>
+    <div class="kpi"><span>Average sale</span><b id="k-avg">-</b></div>
+    <div class="kpi"><span>Best day</span><b id="k-best">-</b><small id="k-best-sub"></small></div>
+    <div class="kpi"><span>Refunds approved</span><b id="k-refunds">-</b></div>
+  </div>
+
+  <div class="charts">
+    <section class="card chart-card wide">
+      <h3>Sales per day</h3><p class="note">Hover or touch the line to see a day.</p>
+      <div class="plot" id="c-daily"></div>
+      <details class="tv"><summary>Table view</summary><div id="t-daily"></div></details>
+    </section>
+
+    <section class="card chart-card wide">
+      <div class="chart-head">
+        <div><h3>Best-selling products</h3></div>
+        <div class="seg" role="group" aria-label="Rank products by">
+          <button type="button" data-products="revenue" aria-pressed="true">By money</button>
+          <button type="button" data-products="units" aria-pressed="false">By number sold</button>
+        </div>
+      </div>
+      <div class="plot" id="c-products"></div>
+      <details class="tv"><summary>Table view</summary><div id="t-products"></div></details>
+    </section>
+
+    <section class="card chart-card">
+      <h3>Busy hours</h3><p class="note">Sales by hour of the day.</p>
+      <div class="plot" id="c-hours"></div>
+      <details class="tv"><summary>Table view</summary><div id="t-hours"></div></details>
+    </section>
+
+    <section class="card chart-card">
+      <h3>How customers pay</h3><p class="note">Money received by payment method.</p>
+      <div class="plot" id="c-pay"></div>
+    </section>
+
+    <section class="card chart-card">
+      <h3>Sales by category</h3><p class="note">Top ten categories.</p>
+      <div class="plot" id="c-cat"></div>
+    </section>
+
+    <section class="card chart-card">
+      <h3>Sales by cashier</h3><p class="note">Who rang up the most.</p>
+      <div class="plot" id="c-cash"></div>
+    </section>
+
+    <section class="card chart-card wide">
+      <h3>In stock but not selling</h3><p class="note">Active products with stock that had no sale in this period (largest stock first).</p>
+      <div id="c-slow"></div>
+    </section>
+  </div>
+</div>
+<script src="{% static 'sales/charts.js' %}"></script>
+{% endblock %}

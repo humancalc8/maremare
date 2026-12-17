@@ -1,0 +1,830 @@
+
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Till {{ till.number }} | {{ shop_name }}</title>
+
+<link rel="stylesheet" href="{% static 'core/theme.css' %}?v=20261209-2">
+<link rel="stylesheet" href="{% static 'core/camscan.css' %}?v=20261209-1">
+<link rel="stylesheet" href="{% static 'sales/pos.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'core/posloader.css' %}?v=20261209-2">
+
+<script src="{% static 'core/theme.js' %}"></script>
+<script src="{% static 'core/posloader.js' %}?v=20261209-2"></script>
+<script src="{% static 'core/camscan.js' %}?v=20261209-1"></script>
+<style>
+@media (max-width:1200px) {
+    body.pos.premium-pos { height: auto; min-height: 100vh; overflow: auto; }
+    .pos-workspace { height: auto; min-height: 0; overflow: visible; grid-template-columns: minmax(0, 1fr); }
+    .checkout-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+
+<body class="pos premium-pos" data-till="{{ till.number }}" data-scanner-mode="{{ scanner_mode|default:'USB_CAMERA' }}">
+
+<!-- TOP BAR -->
+<header class="pos-header">
+    <div class="header-brand">
+        <img class="brand-mark" src="{% static 'core/logo-mark.png' %}?v=20261209-2" alt="K8 Systems">
+        <div class="brand-details">
+            <strong>{{ shop_name }}</strong>
+            <span>Point of Sale</span>
+        </div>
+    </div>
+
+    <div class="header-info">
+        <div class="header-pill">
+            <span class="status-dot"></span>
+            <span>Till</span>
+            <b>{{ till.number }}</b>
+        </div>
+        <div class="header-pill">
+            <span>Cashier</span>
+            <b>{{ cashier }}</b>
+        </div>
+        <div class="header-pill authorization-pill">
+            <span>Authorized by</span>
+            <b>{{ authorized_by }}</b>
+        </div>
+    </div>
+
+    <div class="header-controls">
+        <div id="clock" class="pos-clock"></div>
+
+        <button type="button" class="theme-toggle" data-theme-toggle
+                title="Switch light / dark mode" aria-label="Switch theme">
+            <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>
+            </svg>
+            <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>
+            </svg>
+            <span class="t-label">Theme</span>
+        </button>
+
+        <button type="button" class="header-icon-button" id="b-lock"
+                title="Lock and sleep" aria-label="Lock POS">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="10" width="16" height="11" rx="2"/>
+                <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                <path d="M12 14v3"/>
+            </svg>
+            <span>Lock</span>
+        </button>
+
+        <button type="button" class="header-icon-button logout-button" id="b-logout"
+                title="Log out" aria-label="Log out">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 17l5-5-5-5M15 12H3"/>
+                <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
+            </svg>
+            <span>Log out</span>
+        </button>
+    </div>
+</header>
+
+<!-- MAIN POS WORKSPACE -->
+<main class="layout pos-workspace">
+
+    <!-- LEFT: SCANNING AND CART -->
+    <section class="left sale-workspace" aria-label="Current sale">
+
+        <div class="workspace-heading">
+            <div>
+                <span class="section-eyebrow">SALES TERMINAL</span>
+                <h1>New sale</h1>
+                <p>Scan a barcode or search for a product to begin.</p>
+            </div>
+            <div class="sale-status">
+                <span class="status-dot"></span>
+                Ready for transaction
+            </div>
+        </div>
+
+        <!-- PRODUCT SCANNER -->
+        <div class="scanner-panel">
+            <div class="scanner-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/>
+                    <path d="M7 9v6M10 9v6M13 9v6M16 9v6"/>
+                </svg>
+            </div>
+
+            <div class="scanner-input-wrap">
+                <label for="scan">SCAN BARCODE OR ENTER PRODUCT CODE</label>
+                <input
+                    id="scan"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    aria-label="Scan or type a product code"
+                    placeholder="Scan barcode or type product code..."
+                    autofocus
+                >
+                <span class="scanner-hint">Press Enter to add product · Use 3*code to add quantity 3</span>
+            </div>
+
+            <button type="button" id="cam-btn"
+                    class="scanner-tool-button cs-btn camera-icon-btn"
+                    aria-label="Scan with camera"
+                    title="Scan with camera" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/>
+                    <circle cx="12" cy="13" r="3.5"/>
+                </svg>
+                <span>Camera</span>
+            </button>
+
+            <button type="button" class="scanner-search-button" data-act="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.8"/>
+                    <path d="m16 16 5 5"/>
+                </svg>
+                <span>Find product</span>
+                <kbd>{{ keymap.help }}</kbd>
+            </button>
+        </div>
+
+        <!-- LAST SCANNED PRODUCT -->
+        <div class="last-product-panel" id="last" aria-live="polite">
+            <div class="last-product-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/>
+                    <path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v9M8 5.3l8 4.5"/>
+                </svg>
+            </div>
+            <div class="last-product-copy">
+                <strong>Last scanned item</strong>
+                <span class="hint">Scan the first item to start a sale.</span>
+            </div>
+        </div>
+
+        <!-- CART -->
+        <div class="cart-section">
+            <div class="cart-heading">
+                <div>
+                    <h2>Sale items</h2>
+                    <span>Products added to this transaction</span>
+                </div>
+                <div class="cart-live-label">
+                    <span class="status-dot"></span>
+                    Live cart
+                </div>
+            </div>
+
+            <div class="cartwrap">
+                <table id="cart" aria-label="Items in this sale">
+                    <thead>
+                        <tr>
+                            <th class="column-number">#</th>
+                            <th>Product description</th>
+                            <th class="num">Qty</th>
+                            <th class="num">Unit price</th>
+                            <th class="num">Discount</th>
+                            <th class="num">Line total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lines"></tbody>
+                </table>
+
+                <div id="empty" class="cart-empty-state">
+                    <div class="empty-cart-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 3h2l2.2 12.2a2 2 0 0 0 2 1.8h8.9a2 2 0 0 0 2-1.6L22 8H6"/>
+                            <circle cx="10" cy="20" r="1"/>
+                            <circle cx="18" cy="20" r="1"/>
+                        </svg>
+                    </div>
+                    <strong>Your sale is empty</strong>
+                    <span>Scan a product barcode or use Find product to add items.</span>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- RIGHT: CHECKOUT PANEL -->
+    <aside class="right checkout-sidebar">
+
+        <div class="checkout-heading">
+            <div>
+                <span class="section-eyebrow">TRANSACTION SUMMARY</span>
+                <h2>Checkout</h2>
+            </div>
+            <div class="checkout-badge">KES</div>
+        </div>
+
+        <!-- TOTALS -->
+        <div class="card totals checkout-total-card">
+            <div class="total-row">
+                <span>Items in cart</span>
+                <b id="t-items">0</b>
+            </div>
+            <div class="total-row">
+                <span>Subtotal</span>
+                <b>KES <span id="t-sub">0.00</span></b>
+            </div>
+            <div class="total-row discount-total-row">
+                <span>Discount</span>
+                <b>KES <span id="t-disc">0.00</span></b>
+            </div>
+
+            <div class="grand">
+                <div class="grand-label">
+                    <span>Total payable</span>
+                    <small>Amount due from customer</small>
+                </div>
+                <div class="num grand-amount">
+                    <small>KES</small>
+                    <strong id="t-total">0.00</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- CUSTOMER -->
+        <div class="card side checkout-info-card customer-card">
+            <div class="info-card-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4 21a8 8 0 0 1 16 0"/>
+                </svg>
+            </div>
+            <div class="info-card-copy">
+                <span class="k">Customer</span>
+                <b id="cust">-</b>
+            </div>
+            <kbd>{{ keymap.customer }}</kbd>
+        </div>
+
+        <!-- HELD SALES -->
+        <div class="card side checkout-info-card">
+            <div class="info-card-icon held-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M9 8v8M15 8v8"/>
+                </svg>
+            </div>
+            <div class="info-card-copy">
+                <span class="k">Held sales</span>
+                <b id="held">0</b>
+            </div>
+            <kbd>{{ keymap.retrieve }}</kbd>
+        </div>
+
+        <!-- PRIMARY ACTION -->
+        <button type="button" class="primary checkout-main-button" data-act="complete">
+            <span class="action-button-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12.5 10 17l9-10"/>
+                </svg>
+            </span>
+            <span class="action-button-copy">
+                <strong>Complete sale</strong>
+                <small>Proceed to payment</small>
+            </span>
+            <kbd>{{ keymap.complete }}</kbd>
+        </button>
+
+        <!-- SECONDARY ACTIONS -->
+        <div class="quick-actions-heading">
+            <span>QUICK ACTIONS</span>
+        </div>
+
+        <div class="keys pos-action-grid">
+
+            <button type="button" class="ghost pos-action-button" data-act="search">
+                <span class="pos-action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="10.8" cy="10.8" r="6.8"/>
+                        <path d="m16 16 5 5"/>
+                    </svg>
+                </span>
+                <span class="pos-action-label">Search</span>
+                <kbd>Find</kbd>
+            </button>
+
+            <button type="button" class="ghost pos-action-button" data-act="quantity">
+                <span class="pos-action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                </span>
+                <span class="pos-action-label">Quantity</span>
+                <kbd>{{ keymap.quantity }}</kbd>
+            </button>
+
+            <button type="button" class="ghost pos-action-button" data-act="discount">
+                <span class="pos-action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19 5 5 19"/>
+                        <circle cx="6.5" cy="6.5" r="2.5"/>
+                        <circle cx="17.5" cy="17.5" r="2.5"/>
+                    </svg>
+                </span>
+                <span class="pos-action-label">Discount</span>
+                <kbd>{{ keymap.discount }}</kbd>
+            </button>
+
+            <button type="button" class="ghost pos-action-button" data-act="hold">
+                <span class="pos-action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M9 8v8M15 8v8"/>
+                    </svg>
+                </span>
+                <span class="pos-action-label">Hold sale</span>
+                <kbd>{{ keymap.hold }}</kbd>
+            </button>
+
+            <button type="button" class="ghost pos-action-button" data-act="retrieve">
+                <span class="pos-action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                        <path d="M3 3v5h5M12 7v5l3 2"/>
+                    </svg>
+                </span>
+                <span class="pos-action-label">Retrieve</span>
+                <kbd>{{ keymap.retrieve }}</kbd>
+            </button>
+
+            <button type="button" class="ghost pos-action-button" data-act="shift">
+                <span class="pos-action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 19V5M4 19h17"/>
+                        <path d="m7 15 4-4 3 2 6-7"/>
+                    </svg>
+                </span>
+                <span class="pos-action-label">Shift report</span>
+                <kbd>{{ keymap.shift }}</kbd>
+            </button>
+
+            <button type="button" class="ghost pos-action-button" data-act="supervisor">
+                <span class="pos-action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </span>
+                <span class="pos-action-label">Supervisor</span>
+                <kbd>{{ keymap.supervisor }}</kbd>
+            </button>
+
+            <button type="button" class="ghost pos-action-button" data-act="print">
+                <span class="pos-action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                        <path d="M6 14h12v7H6zM18 12h.01"/>
+                    </svg>
+                </span>
+                <span class="pos-action-label">Print</span>
+                <kbd>{{ keymap.print }}</kbd>
+            </button>
+
+            <button type="button" class="ghost pos-action-button" data-act="help">
+                <span class="pos-action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M9.6 9a2.5 2.5 0 1 1 4.4 1.6c-1.1 1.1-2 1.4-2 3"/>
+                        <path d="M12 17h.01"/>
+                    </svg>
+                </span>
+                <span class="pos-action-label">Help</span>
+                <kbd>{{ keymap.help }}</kbd>
+            </button>
+
+        </div>
+
+        <div class="checkout-footer-note">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                <path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span>Secure transaction · Server-verified approvals</span>
+        </div>
+
+    </aside>
+</main>
+
+<!-- BOTTOM FUNCTION KEY BAR -->
+<nav class="fkeys pos-function-bar" aria-label="POS keyboard shortcuts">
+
+    <button type="button" class="function-key-button" data-act="search">
+        <span class="function-key-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.8"/>
+                <path d="m16 16 5 5"/>
+            </svg>
+        </span>
+        <span class="function-key-text">
+            <strong>Search product</strong>
+            <small>Find an item</small>
+        </span>
+        <kbd>Search</kbd>
+    </button>
+
+    <button type="button" class="function-key-button" data-act="quantity">
+        <span class="function-key-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+        </span>
+        <span class="function-key-text">
+            <strong>Quantity</strong>
+            <small>Change item qty</small>
+        </span>
+        <kbd>{{ keymap.quantity }}</kbd>
+    </button>
+
+    <button type="button" class="function-key-button" data-act="discount">
+        <span class="function-key-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 5 5 19"/>
+                <circle cx="6.5" cy="6.5" r="2.5"/>
+                <circle cx="17.5" cy="17.5" r="2.5"/>
+            </svg>
+        </span>
+        <span class="function-key-text">
+            <strong>Discount</strong>
+            <small>Apply discount</small>
+        </span>
+        <kbd>{{ keymap.discount }}</kbd>
+    </button>
+
+    <button type="button" class="function-key-button" data-act="hold">
+        <span class="function-key-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M9 8v8M15 8v8"/>
+            </svg>
+        </span>
+        <span class="function-key-text">
+            <strong>Hold sale</strong>
+            <small>Park transaction</small>
+        </span>
+        <kbd>{{ keymap.hold }}</kbd>
+    </button>
+
+    <button type="button" class="function-key-button" data-act="retrieve">
+        <span class="function-key-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                <path d="M3 3v5h5M12 7v5l3 2"/>
+            </svg>
+        </span>
+        <span class="function-key-text">
+            <strong>Retrieve</strong>
+            <small>Resume held sale</small>
+        </span>
+        <kbd>{{ keymap.retrieve }}</kbd>
+    </button>
+
+    <button type="button" class="function-key-button function-key-primary" data-act="complete">
+        <span class="function-key-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12.5 10 17l9-10"/>
+            </svg>
+        </span>
+        <span class="function-key-text">
+            <strong>Complete sale</strong>
+            <small>Proceed to payment</small>
+        </span>
+        <kbd>{{ keymap.complete }}</kbd>
+    </button>
+
+</nav>
+
+<div id="flash" role="alert" hidden></div>
+
+<!-- HELP DIALOG -->
+<dialog id="d-help" tabindex="-1" class="wide" aria-labelledby="h-help">
+    <h3 id="h-help">Keyboard guide</h3>
+    <p class="sub">Use your keyboard or barcode scanner to operate the sales terminal.</p>
+
+    <ul class="keys-list">
+        {% for key, label in key_labels %}
+        <li><span>{{ label }}</span><kbd>{{ key }}</kbd></li>
+        {% endfor %}
+        <li><span>Sell several at once</span><kbd>3*code</kbd></li>
+        <li><span>Move between lines</span><kbd>Up / Down</kbd></li>
+        <li><span>Lock POS and sleep the desktop</span><kbd>Ctrl+Alt+L</kbd></li>
+        <li><span>Close a dialog</span><kbd>Esc</kbd></li>
+        <li><span>Confirm</span><kbd>Enter</kbd></li>
+    </ul>
+
+    <p class="sub" style="margin-top:14px">
+        Esc only closes a dialog. It never skips supervisor approval.
+        Restricted actions are verified by the server.
+    </p>
+</dialog>
+
+<!-- PRODUCT SEARCH -->
+<dialog id="d-search" class="wide" aria-labelledby="h-search">
+    <h3 id="h-search">Find a product</h3>
+    <p class="sub">Search by product name, brand or barcode. Use Up / Down to choose and Enter to add.</p>
+
+    <div class="dialog-search-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"/>
+            <path d="m16 16 5 5"/>
+        </svg>
+        <input id="q" type="text" autocomplete="off" aria-label="Search text"
+               placeholder="Enter product name or code...">
+    </div>
+
+    <div class="err" id="e-search"></div>
+    <table><tbody id="results"></tbody></table>
+</dialog>
+
+<!-- QUANTITY -->
+<dialog id="d-qty" aria-labelledby="h-qty">
+    <form method="dialog" id="f-qty">
+        <h3 id="h-qty">Change quantity</h3>
+        <p class="sub" id="s-qty"></p>
+
+        <label for="i-qty">New quantity</label>
+        <input id="i-qty" inputmode="numeric" autocomplete="off"
+               aria-label="New quantity">
+        <div class="err" id="e-qty"></div>
+
+        <p class="sub">Lowering a quantity removes scanned items, so supervisor approval may be required.</p>
+
+        <div class="actions">
+            <button type="submit">Set quantity</button>
+            <button type="button" class="ghost" data-close>Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- DISCOUNT -->
+<dialog id="d-disc" aria-labelledby="h-disc">
+    <form method="dialog" id="f-disc">
+        <h3 id="h-disc">Apply discount</h3>
+        <p class="sub" id="s-disc"></p>
+
+        <div class="row">
+            <div>
+                <label for="i-dmode">Discount type</label>
+                <select id="i-dmode">
+                    <option value="PERCENT">Percentage</option>
+                    <option value="AMOUNT">Amount (KES)</option>
+                </select>
+            </div>
+            <div>
+                <label for="i-dval">Discount value</label>
+                <input id="i-dval" inputmode="decimal" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="err" id="e-disc"></div>
+        <p class="sub">Enter 0 to remove a discount. Discounts above the shop limit need supervisor approval.</p>
+
+        <div class="actions">
+            <button type="submit">Apply discount</button>
+            <button type="button" class="ghost" data-close>Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- PRICE -->
+<dialog id="d-price" aria-labelledby="h-price">
+    <form method="dialog" id="f-price">
+        <h3 id="h-price">Change price</h3>
+        <p class="sub" id="s-price"></p>
+
+        <label for="i-price">New unit price (KES)</label>
+        <input id="i-price" inputmode="decimal" autocomplete="off"
+               aria-label="New unit price">
+        <div class="err" id="e-price"></div>
+
+        <div class="actions">
+            <button type="submit">Set price</button>
+            <button type="button" class="ghost" data-close>Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- CUSTOMER -->
+<dialog id="d-cust" aria-labelledby="h-cust">
+    <form method="dialog" id="f-cust">
+        <h3 id="h-cust">Customer details</h3>
+        <p class="sub">Optional. The customer name will appear on the receipt. Leave empty to clear.</p>
+
+        <label for="i-cust">Customer name</label>
+        <input id="i-cust" maxlength="120" autocomplete="off"
+               aria-label="Customer name">
+        <div class="err" id="e-cust"></div>
+
+        <div class="actions">
+            <button type="submit">Save customer</button>
+            <button type="button" class="ghost" data-close>Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- HOLD SALE -->
+<dialog id="d-hold" aria-labelledby="h-hold">
+    <form method="dialog" id="f-hold">
+        <h3 id="h-hold">Hold this sale</h3>
+        <p class="sub">
+            Park this transaction while you serve another customer.
+            Retrieve it later using the Retrieve action.
+        </p>
+
+        <label for="i-hold">Sale label</label>
+        <input id="i-hold" maxlength="60" autocomplete="off"
+               placeholder="e.g. Customer name"
+               aria-label="Label for the held sale">
+
+        <div class="err" id="e-hold"></div>
+
+        <div class="actions">
+            <button type="submit">Hold sale</button>
+            <button type="button" class="ghost" data-close>Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- RETRIEVE HELD SALES -->
+<dialog id="d-held" tabindex="-1" class="wide" aria-labelledby="h-held">
+    <h3 id="h-held">Retrieve a sale</h3>
+    <p class="sub">Select a held transaction to resume it on this till.</p>
+
+    <div class="err" id="e-held"></div>
+    <table><tbody id="held-rows"></tbody></table>
+</dialog>
+
+<!-- PAYMENT -->
+<dialog id="d-pay" aria-labelledby="h-pay">
+    <form method="dialog" id="f-pay">
+        <h3 id="h-pay">Take payment</h3>
+
+        <div class="bigchange payment-total">
+            <small>Total payable (KES)</small>
+            <span id="p-total">0.00</span>
+        </div>
+
+        <div class="row">
+            <div>
+                <label for="i-method">Payment method</label>
+                <select id="i-method">
+                    <option value="CASH">Cash</option>
+                    <option value="MPESA" disabled>M-PESA (next phase)</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="i-paid">Cash received (KES)</label>
+                <input id="i-paid" inputmode="decimal" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="bigchange">
+            <small>Change to give</small>
+            <span id="p-change">0.00</span>
+        </div>
+
+        <div class="err" id="e-pay"></div>
+
+        <div class="actions">
+            <button type="submit" id="b-pay">Complete sale (Enter)</button>
+            <button type="button" class="ghost" data-close>Back</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- SALE COMPLETE -->
+<dialog id="d-done" aria-labelledby="h-done">
+    <div class="success-dialog-heading">
+        <div class="success-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12.5 5 5L19 7"/>
+            </svg>
+        </div>
+        <div>
+            <h3 id="h-done">Sale complete</h3>
+            <p class="sub" id="s-done"></p>
+        </div>
+    </div>
+
+    <div class="bigchange">
+        <small>Change to give (KES)</small>
+        <span id="done-change">0.00</span>
+    </div>
+
+    <p class="sub" id="done-print"></p>
+
+    <label class="auto-print-option">
+        <input type="checkbox" id="c-auto">
+        <span>Print the receipt automatically</span>
+    </label>
+
+    <div class="actions">
+        <button type="button" id="b-new" autofocus>New sale (Enter)</button>
+        <button type="button" class="ghost" id="b-print-done">
+            Print receipt ({{ keymap.print }})
+        </button>
+    </div>
+</dialog>
+
+<!-- SHIFT SUMMARY -->
+<dialog id="d-shift" tabindex="-1" class="wide" aria-labelledby="h-shift">
+    <h3 id="h-shift">Shift summary</h3>
+    <p class="sub" id="s-shift">
+        Cashier {{ cashier }} | Till {{ till.number }} | Session authorized by {{ authorized_by }}
+    </p>
+    <div id="shift-stats"></div>
+    <div class="err" id="e-shift"></div>
+</dialog>
+
+<!-- SUPERVISOR MENU -->
+<dialog id="d-super" tabindex="-1" aria-labelledby="h-super">
+    <h3 id="h-super">Supervisor authorization</h3>
+    <p class="sub">
+        Select the restricted action that needs approval. A supervisor must enter
+        their own username and PIN or password.
+    </p>
+
+    <div class="menu supervisor-menu">
+        <button type="button" data-sup="remove">
+            <span class="supervisor-number">01</span>
+            <span>Remove selected item</span>
+        </button>
+        <button type="button" data-sup="price">
+            <span class="supervisor-number">02</span>
+            <span>Change selected item price</span>
+        </button>
+        <button type="button" data-sup="discount">
+            <span class="supervisor-number">03</span>
+            <span>Exceptional discount</span>
+        </button>
+        <button type="button" data-sup="void">
+            <span class="supervisor-number">04</span>
+            <span>Void the whole sale</span>
+        </button>
+    </div>
+
+    <div class="actions">
+        <button type="button" class="ghost" data-close>Close</button>
+    </div>
+</dialog>
+
+<!-- APPROVAL -->
+<dialog id="d-appr" aria-labelledby="h-appr">
+    <form method="dialog" id="f-appr">
+        <h3 id="h-appr">Supervisor approval</h3>
+        <p class="sub" id="s-appr"></p>
+
+        <label for="a-user">Supervisor or manager username</label>
+        <input id="a-user" autocomplete="off">
+
+        <label for="a-secret">Password or PIN</label>
+        <input id="a-secret" type="password" autocomplete="off">
+
+        <label for="a-reason">Reason (optional)</label>
+        <input id="a-reason" autocomplete="off" list="reasons">
+
+        <datalist id="reasons">
+            <option value="Customer changed their mind">
+            <option value="Scanned by mistake">
+            <option value="Wrong quantity">
+            <option value="Damaged bottle">
+            <option value="Regular customer discount">
+            <option value="Price correction">
+        </datalist>
+
+        <div class="err" id="e-appr"></div>
+
+        <div class="actions">
+            <button type="submit">Approve action</button>
+            <button type="button" class="ghost" data-close>Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- DJANGO DATA -->
+{{ keymap|json_script:"keymap" }}
+{{ caps|json_script:"caps" }}
+
+<!-- EXISTING POS SCRIPTS -->
+<script src="{% static 'sales/print.js' %}"></script>
+<script src="{% static 'sales/pos.js' %}"></script>
+
+<script>
+(function () {
+    var button = document.getElementById("cam-btn");
+    var input = document.getElementById("scan");
+
+    if (window.CamScan && button && input) {
+        CamScan.attach(input, button);
+    }
+})();
+</script>
+
+</body>
+</html>

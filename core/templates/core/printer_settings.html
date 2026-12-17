@@ -1,0 +1,51 @@
+{% extends "core/base.html" %}
+{% block title %}Printer settings{% endblock %}
+{% block content %}
+<style>
+.printer-settings-page{max-width:760px;margin:0 auto}
+.printer-settings-page .intro{max-width:640px;margin:-4px 0 18px;color:var(--muted);line-height:1.55}
+.printer-settings-card{padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:var(--k8-shadow)}
+.printer-settings-card h2{margin:0 0 6px;font:700 19px var(--k8-serif)}
+.printer-settings-card .help{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.5}
+.printer-settings-card label{display:block;margin:0 0 6px;color:var(--text);font-size:13px;font-weight:700}
+.printer-settings-card select{width:100%;min-width:0;min-height:44px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text)}
+.printer-settings-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.printer-settings-message{margin:0 0 14px;padding:11px 13px;border-radius:9px;line-height:1.45}
+.printer-settings-message.error{background:rgba(179,55,47,.12);color:var(--bad)}
+.printer-settings-message.success{background:rgba(47,122,87,.12);color:var(--ok)}
+.printer-settings-note{margin:16px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+@media(max-width:520px){.printer-settings-card{padding:15px}.printer-settings-actions>*{width:100%}}
+</style>
+
+<div class="printer-settings-page">
+  <h1>Printer settings</h1>
+  <p class="intro">Choose a receipt printer installed on this Windows POS computer. The list is refreshed from Windows each time you open this page.</p>
+
+  {% if saved %}<p class="printer-settings-message success" role="status">Printer settings saved.</p>{% endif %}
+  {% if error %}<p class="printer-settings-message error" role="alert">{{ error }}</p>{% endif %}
+  {% if discovery_error %}<p class="printer-settings-message error" role="alert">{{ discovery_error }}</p>{% endif %}
+
+  <section class="printer-settings-card">
+    <h2>Receipt printer</h2>
+    <p class="help">Select a detected queue; printer names cannot be entered manually. The selected queue is used for receipts printed from this POS server.</p>
+    {% if not discovery_error %}
+    <form method="post">
+      {% csrf_token %}
+      <label for="printer-name">Installed printer</label>
+      <select id="printer-name" name="printer_name">
+        {% if selected_printer and selected_printer not in printers %}<option value="{{ selected_printer }}" selected disabled>{{ selected_printer }} (not currently detected)</option>{% endif %}
+        <option value=""{% if not selected_printer %} selected{% endif %}>{% if environment_printer %}Use installation default ({{ environment_printer }}){% else %}Use system default / print dialog{% endif %}</option>
+        {% for printer in printers %}<option value="{{ printer }}"{% if selected_printer == printer %} selected{% endif %}>{{ printer }}</option>{% endfor %}
+      </select>
+      {% if not printers %}<p class="help" style="margin-top:10px">No printers were found. Install the printer driver for all users, then reload this page.</p>{% endif %}
+      <div class="printer-settings-actions"><button type="submit">Save printer</button><a class="btn ghost" href="/pos/sell/">Back to POS</a></div>
+    </form>
+    {% else %}
+      <p class="help">This screen can only list printers installed on its Windows host.</p>
+      <div class="printer-settings-actions"><a class="btn ghost" href="/manage/devices/">Open Printers &amp; scanners</a><a class="btn ghost" href="/pos/sell/">Back to POS</a></div>
+    {% endif %}
+  </section>
+
+  <p class="printer-settings-note">A printer attached to a separate till cannot be detected by the server's browser. Pair that Windows till in <a href="/manage/devices/">Printers &amp; scanners</a> to select from the queues it reports.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,223 @@
+{% extends "core/base.html" %}{% block title %}Sales and stock reports{% endblock %}
+{% block content %}
+{% include "core/_report_tabs.html" %}
+<h1>Sales and partial-stock reports</h1>
+
+<form method="get" class="filter-form filter-form--dates">
+  <div><label for="from">From</label><input id="from" type="date" name="from" value="{{ day_from|date:'Y-m-d' }}"></div>
+  <div><label for="to">To</label><input id="to" type="date" name="to" value="{{ day_to|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div>
+  <div class="filter-actions"><button type="submit">Show</button></div>
+</form>
+<nav class="report-presets" aria-label="Quick date ranges">{% for label, a, b in presets %}<a class="btn ghost" href="?from={{ a|date:'Y-m-d' }}&amp;to={{ b|date:'Y-m-d' }}">{{ label }}</a>{% endfor %}</nav>
+<p class="muted">Report period: {{ day_from|date:"d M Y" }} to {{ day_to|date:"d M Y" }}.</p>
+
+<h2>Sales trends</h2>
+<div class="grid report-charts">
+  <section class="card chart-card" aria-labelledby="daily-chart-title">
+    <h3 id="daily-chart-title">Revenue by day (KES, excl. VAT)</h3>
+    {% if daily_chart %}
+      <div class="chart-bars">
+        {% for row in daily_chart %}
+        <div class="chart-row" aria-label="{{ row.day|date:'d M Y' }}: KES {{ row.revenue }}, {{ row.sales }} sales">
+          <span class="chart-label">{{ row.day|date:"d M" }}</span>
+          <span class="chart-track"><span class="chart-bar" style="width:{{ row.width }}%"></span></span>
+          <span class="chart-value">KES {{ row.revenue|floatformat:0 }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% if chart_start > day_from %}<p class="muted chart-note">Showing the most recent 31 days of this report period.</p>{% endif %}
+    {% else %}<p class="muted">No sales in this period.</p>{% endif %}
+  </section>
+  <section class="card chart-card" aria-labelledby="product-chart-title">
+    <h3 id="product-chart-title">Best-selling products</h3>
+    {% if product_chart %}
+      <div class="chart-bars">
+        {% for row in product_chart %}
+        <div class="chart-row" aria-label="{{ row.name }}: {{ row.units }} selling units, KES {{ row.revenue }}">
+          <span class="chart-label product-label">{{ row.name }}</span>
+          <span class="chart-track"><span class="chart-bar" style="width:{{ row.width }}%"></span></span>
+          <span class="chart-value">{{ row.units }} sold</span>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="muted chart-note">Ranked by quantity sold. Bottles, packs and partial measures are counted in their selling units.</p>
+    {% else %}<p class="muted">No product sales in this period.</p>{% endif %}
+  </section>
+</div>
+<style>
+  .report-charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+  .chart-card{margin:0;padding:16px;min-width:0}
+  .chart-card h3{margin:0 0 14px;font:600 17px var(--serif)}
+  .chart-bars{display:grid;gap:9px}
+  .chart-row{display:grid;grid-template-columns:minmax(52px,72px) minmax(50px,1fr) minmax(76px,auto);align-items:center;gap:9px;font-size:12px}
+  .chart-label,.chart-value{color:var(--muted);font-variant-numeric:tabular-nums}
+  .chart-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chart-value{text-align:right}
+  .chart-track{height:10px;background:var(--hover);overflow:hidden}
+  .chart-bar{display:block;height:100%;min-width:0;background:var(--crimson);transition:width .25s ease}
+  .chart-note{font-size:12px;margin:12px 0 0}
+  .sales-mix-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:12px 0 20px}
+  .sales-mix-card{min-width:0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--glass);box-shadow:0 5px 16px rgba(35,31,30,.07)}
+  .sales-mix-card h3{margin:0 0 14px;font:600 15px/1.35 var(--serif);color:var(--text)}
+  .sales-mix-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+  .sales-mix-stats>div{min-width:0;padding:10px;border-radius:8px;background:var(--glass-hi)}
+  .sales-mix-stats dt{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .sales-mix-stats dd{margin:4px 0 0;color:var(--text);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .sales-mix-stats dd small{font-size:12px;font-weight:500;color:var(--muted)}
+  .sales-mix-details{display:grid;gap:0;margin:0}
+  .sales-mix-details>div{display:grid;grid-template-columns:minmax(68px,.7fr) minmax(0,1.3fr);gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+  .sales-mix-details dt{color:var(--muted);font-size:11px}
+  .sales-mix-details dd{margin:0;color:var(--text);font-size:12px;font-weight:600;text-align:right;overflow-wrap:anywhere}
+  .sales-mix-details dd small{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:400}
+  @media(max-width:480px){.chart-row{grid-template-columns:58px minmax(35px,1fr) 70px;gap:6px;font-size:11px}}
+</style>
+
+<h2>Sales mix</h2>
+<div class="sales-mix-grid">
+  <article class="sales-mix-card"><h3>Full bottles / base units</h3>
+    <dl class="sales-mix-stats">
+      <div><dt>Sold</dt><dd>{{ r.summary.full_bottles_sold }}</dd></div>
+      <div><dt>Refunded</dt><dd>{{ r.summary.full_bottles_refunded }}</dd></div>
+    </dl>
+  </article>
+  <article class="sales-mix-card"><h3>Partial measures</h3>
+    <dl class="sales-mix-stats">
+      <div><dt>Sold</dt><dd>{{ r.summary.partial_measures_sold }}</dd></div>
+      <div><dt>Refunded</dt><dd>{{ r.summary.partial_measures_refunded }}</dd></div>
+    </dl>
+  </article>
+  <article class="sales-mix-card"><h3>Partial volume</h3>
+    <dl class="sales-mix-stats">
+      <div><dt>Sold</dt><dd>{{ r.summary.partial_volume_sold_ml }} <small>ml</small></dd></div>
+      <div><dt>Refunded</dt><dd>{{ r.summary.partial_volume_refunded_ml }} <small>ml</small></dd></div>
+    </dl>
+  </article>
+  <article class="sales-mix-card"><h3>Total liquid volume</h3>
+    <dl class="sales-mix-details">
+      <div><dt>Sold</dt><dd>{% if r.summary.sales_volume_complete %}{{ r.summary.total_liquid_volume_sold_ml }} ml{% else %}{{ r.summary.known_volume_sold_ml }} ml known<small>{{ r.summary.unknown_full_units_sold }} full base units lack capacity snapshots</small>{% endif %}</dd></div>
+      <div><dt>Refunded</dt><dd>{% if r.summary.refund_volume_complete %}{{ r.summary.total_liquid_volume_refunded_ml }} ml{% else %}{{ r.summary.known_volume_refunded_ml }} ml known<small>{{ r.summary.unknown_full_units_refunded }} full base units lack capacity snapshots</small>{% endif %}</dd></div>
+      <div><dt>Net</dt><dd>{% if r.summary.volume_complete %}{{ r.summary.net_liquid_volume_ml }} ml{% else %}Incomplete{% endif %}</dd></div>
+    </dl>
+  </article>
+  <article class="sales-mix-card"><h3>Refunds</h3>
+    <dl class="sales-mix-details">
+      <div><dt>Gross</dt><dd>KES {{ r.summary.refunds_gross }}<small>Including VAT</small></dd></div>
+      <div><dt>Net</dt><dd>KES {{ r.summary.refunds_net }}<small>Excluding VAT</small></dd></div>
+    </dl>
+  </article>
+</div>
+<table style="max-width:760px">
+  <tr><th>Revenue after approved refunds (excl. VAT)</th><th class="num">KES</th></tr>
+  <tr><td>Full bottles / base units</td><td class="num">{{ r.summary.full_revenue }}</td></tr>
+  <tr><td>Partial selling</td><td class="num">{{ r.summary.partial_revenue }}</td></tr>
+</table>
+
+<h2>Revenue and refunds by selling unit</h2>
+<table>
+  <tr><th>Product</th><th>Selling unit</th><th class="num">Units sold / refunded</th><th class="num">Full bottles sold / refunded</th><th class="num">Liquid volume sold / refunded (ml)</th><th class="num">Unknown full units sold / refunded</th><th class="num">Sales (incl. VAT)</th><th class="num">Refunds (incl. VAT)</th><th class="num">Net revenue (excl. VAT)</th></tr>
+  {% for row in r.selling_units %}
+  <tr>
+    <td>{{ row.product_name }}</td><td>{{ row.selling_unit }}</td>
+    <td class="num">{{ row.quantity_sold }} / {{ row.quantity_refunded }}</td>
+    <td class="num">{{ row.full_bottles_sold }} / {{ row.full_bottles_refunded }}</td>
+    <td class="num">{{ row.volume_sold_ml }} / {{ row.volume_refunded_ml }}</td>
+    <td class="num">{{ row.unknown_full_units_sold }} / {{ row.unknown_full_units_refunded }}</td>
+    <td class="num">{{ row.sales_gross }}</td><td class="num">{{ row.refunds_gross }}</td><td class="num">{{ row.net_revenue }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="9" class="muted">No completed sales or approved refunds in this period.</td></tr>{% endfor %}
+</table>
+
+<h2>Sales by day, cashier and POS authorizer</h2>
+<table>
+  <tr><th>Day</th><th>Cashier</th><th>Shift authorized by</th><th class="num">Sales</th><th class="num">Full bottles</th><th class="num">Partial measures</th><th class="num">Full volume (ml)</th><th class="num">Partial volume (ml)</th><th class="num">Total volume (ml)</th><th class="num">Full sales revenue</th><th class="num">Partial sales revenue</th><th class="num">Sales revenue (excl. VAT)</th></tr>
+  {% for row in r.sales_by_cashier %}
+  <tr><td>{{ row.day|date:"D d M Y" }}</td><td>{{ row.cashier }}</td><td>{{ row.authorized_by }}</td>
+    <td class="num">{{ row.sale_count }}</td><td class="num">{{ row.full_bottles }}</td>
+    <td class="num">{{ row.partial_measures }}</td><td class="num">{{ row.full_volume_ml }}</td>
+    <td class="num">{{ row.partial_volume_ml }}</td>
+    <td class="num">{% if row.volume_complete %}{{ row.total_volume_ml }}{% else %}incomplete ({{ row.unknown_full_units }} unknown){% endif %}</td>
+    <td class="num">{{ row.full_revenue }}</td><td class="num">{{ row.partial_revenue }}</td><td class="num">{{ row.sales_revenue }}</td></tr>
+  {% empty %}<tr><td colspan="12" class="muted">No sales in this period.</td></tr>{% endfor %}
+</table>
+
+<h2>Refunds by approval day</h2>
+<table>
+  <tr><th>Day</th><th>Requested by</th><th>Approved by</th><th class="num">Refunds</th><th class="num">Full bottles</th><th class="num">Partial measures</th><th class="num">Full volume (ml)</th><th class="num">Partial volume (ml)</th><th class="num">Total volume (ml)</th><th class="num">Refund amount (incl. VAT)</th></tr>
+  {% for row in r.refunds_by_day %}
+  <tr><td>{{ row.day|date:"D d M Y" }}</td><td>{{ row.requested_by }}</td><td>{{ row.approved_by }}</td>
+    <td class="num">{{ row.refund_count }}</td><td class="num">{{ row.full_bottles }}</td>
+    <td class="num">{{ row.partial_measures }}</td><td class="num">{{ row.full_volume_ml }}</td>
+    <td class="num">{{ row.partial_volume_ml }}</td>
+    <td class="num">{% if row.volume_complete %}{{ row.total_volume_ml }}{% else %}incomplete ({{ row.unknown_full_units }} unknown){% endif %}</td>
+    <td class="num">{{ row.gross }}</td></tr>
+  {% empty %}<tr><td colspan="10" class="muted">No approved refunds in this period.</td></tr>{% endfor %}
+</table>
+
+{% if show_stock %}
+<h2>Current inventory and ledger reconciliation</h2>
+{% if inventory.unknown_capacity_count %}<div class="toast error" role="alert">{{ inventory.unknown_capacity_count }} product(s) have sealed stock with no known bottle capacity; total liquid volume is shown as unknown.</div>{% endif %}
+{% if inventory.unit_mismatch_count or inventory.bottle_mismatch_count %}
+<div class="toast error" role="alert">Reconciliation found {{ inventory.unit_mismatch_count }} sealed-stock mismatch(es) and {{ inventory.bottle_mismatch_count }} bottle-volume mismatch(es), totalling {{ inventory.bottle_mismatch_volume_ml }} ml absolute bottle variance.</div>
+{% else %}<p class="toast success" role="status">Sealed-unit and bottle-volume balances reconcile to their movement ledgers.</p>{% endif %}
+<table>
+  <tr><th>Product</th><th class="num">Sealed bottles / base units</th><th class="num">Opened bottles</th><th class="num">Empty bottles</th><th class="num">Opened liquid (ml)</th><th class="num">Sealed liquid (ml)</th><th class="num">Partial deficit (ml)</th><th class="num">Net liquid (ml)</th></tr>
+  {% for row in inventory.products %}
+  <tr><td>{{ row.product.name }}</td><td class="num">{{ row.sealed_bottles }}</td><td class="num">{{ row.opened_bottles }}</td>
+    <td class="num">{{ row.empty_bottles }}</td><td class="num">{{ row.opened_volume_ml }}</td>
+    <td class="num">{% if row.sealed_volume_ml is None %}unknown{% else %}{{ row.sealed_volume_ml }}{% endif %}</td>
+    <td class="num">{{ row.partial_volume_deficit_ml }}</td>
+    <td class="num">{% if row.total_volume_ml is None %}unknown{% else %}{{ row.total_volume_ml }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="muted">No products.</td></tr>{% endfor %}
+</table>
+
+{% if inventory.unit_mismatches %}
+<h3>Sealed-stock discrepancies</h3>
+<table><tr><th>Product</th><th class="num">Recorded stock</th><th class="num">Ledger balance</th><th class="num">Difference</th></tr>
+{% for row in inventory.unit_mismatches %}<tr><td>{{ row.product.name }}</td><td class="num">{{ row.stock_units }}</td><td class="num">{{ row.ledger_units }}</td><td class="num">{{ row.difference }}</td></tr>{% endfor %}</table>
+{% endif %}
+{% if inventory.bottle_mismatches %}
+<h3>Opened/empty bottle discrepancies</h3>
+<table><tr><th>Product</th><th>Bottle</th><th class="num">Recorded remaining (ml)</th><th class="num">Ledger balance (ml)</th><th class="num">Difference (ml)</th></tr>
+{% for row in inventory.bottle_mismatches %}<tr><td>{{ row.bottle.product.name }}</td><td>{{ row.bottle.pk }}</td><td class="num">{{ row.remaining_ml }}</td><td class="num">{{ row.ledger_volume_ml }}</td><td class="num">{{ row.difference_ml }}</td></tr>{% endfor %}</table>
+{% endif %}
+
+<h2>Stock movement summary, {{ day_from|date:"d M Y" }} to {{ day_to|date:"d M Y" }}</h2>
+<table>
+  <tr><th>Movement</th><th class="num">Events</th><th class="num">Base units (signed)</th><th class="num">Volume (ml, signed)</th>{% if show_cost %}<th class="num">Cost</th>{% endif %}</tr>
+  {% for row in movement_summary %}<tr><td>{{ row.label }}</td><td class="num">{{ row.events }}</td><td class="num">{{ row.units }}</td><td class="num">{{ row.volume_ml }}</td>{% if show_cost %}<td class="num">{{ row.cost }}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="{% if show_cost %}5{% else %}4{% endif %}" class="muted">No stock movements in this period.</td></tr>{% endfor %}
+</table>
+
+<h3>Stock movement details</h3>
+<table>
+  <tr><th>When</th><th>Product</th><th>Movement</th><th class="num">Units</th><th class="num">Volume (ml)</th><th>By</th><th>Approved by</th><th>Reference / reason</th>{% if show_cost %}<th class="num">Cost</th>{% endif %}</tr>
+  {% for movement in movement_page %}
+  <tr><td>{{ movement.created_at|date:"d M Y H:i" }}</td><td>{{ movement.product.name }}</td>
+    <td>{{ movement.get_movement_type_display }}</td><td class="num">{{ movement.quantity }}</td>
+    <td class="num">{{ movement.volume_ml|default_if_none:"-" }}</td><td>{{ movement.user.display_name }}</td>
+    <td>{{ movement.approved_by.display_name|default:"-" }}</td><td>{{ movement.reference }} {{ movement.reason }}</td>
+    {% if show_cost %}<td class="num">{{ movement.total_cost|default_if_none:"-" }}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="{% if show_cost %}9{% else %}8{% endif %}" class="muted">No stock movements in this period.</td></tr>{% endfor %}
+</table>
+{% if movement_page.paginator.num_pages > 1 %}
+<p>{% if movement_page.has_previous %}<a href="?from={{ day_from|date:'Y-m-d' }}&amp;to={{ day_to|date:'Y-m-d' }}&amp;movement_page={{ movement_page.previous_page_number }}">Previous movements</a> {% endif %}
+Page {{ movement_page.number }} of {{ movement_page.paginator.num_pages }}{% if movement_page.has_next %} <a href="?from={{ day_from|date:'Y-m-d' }}&amp;to={{ day_to|date:'Y-m-d' }}&amp;movement_page={{ movement_page.next_page_number }}">Next movements</a>{% endif %}</p>
+{% endif %}
+{% endif %}
+
+{% if show_audit %}
+<h2>Manager and supervisor activity</h2>
+<table>
+  <tr><th>When</th><th>Action</th><th>Actor</th><th>Approver</th><th>Object</th><th>Reason</th></tr>
+  {% for event in activity_page %}
+  <tr><td>{{ event.created_at|date:"d M Y H:i" }}</td><td>{{ event.action }}</td>
+    <td>{{ event.actor.display_name|default:"System" }}</td><td>{{ event.approver.display_name|default:"-" }}</td>
+    <td>{{ event.object_type }} {{ event.object_ref }}</td><td>{{ event.reason }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">No audited activity in this period.</td></tr>{% endfor %}
+</table>
+{% if activity_page.paginator.num_pages > 1 %}
+<p>{% if activity_page.has_previous %}<a href="?from={{ day_from|date:'Y-m-d' }}&amp;to={{ day_to|date:'Y-m-d' }}&amp;activity_page={{ activity_page.previous_page_number }}">Previous activity</a> {% endif %}
+Page {{ activity_page.number }} of {{ activity_page.paginator.num_pages }}{% if activity_page.has_next %} <a href="?from={{ day_from|date:'Y-m-d' }}&amp;to={{ day_to|date:'Y-m-d' }}&amp;activity_page={{ activity_page.next_page_number }}">Next activity</a>{% endif %}</p>
+{% endif %}
+{% endif %}
+{% endblock %}
