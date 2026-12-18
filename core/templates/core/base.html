@@ -1,23 +1,22 @@
-
 {% load static %}
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#17243a">
+<meta name="theme-color" content="#06302e">
 <meta name="color-scheme" content="light dark">
 
 <title>{% block title %}Workspace{% endblock %} | K8 Systems POS</title>
 
-<link rel="icon" href="{% static 'core/favicon.ico' %}?v=20261217-2" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/icons/icon-32.png' %}?v=20261217-2">
-<link rel="apple-touch-icon" href="{% static 'core/apple-touch-icon.png' %}?v=20261217-2">
+<link rel="icon" href="{% static 'core/favicon.ico' %}?v=20261218-1" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/icons/icon-32.png' %}?v=20261218-1">
+<link rel="apple-touch-icon" href="{% static 'core/apple-touch-icon.png' %}?v=20261218-1">
 <link rel="manifest" href="/manifest.webmanifest">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="{% static 'core/theme.css' %}?v=20261217-2">
 <link rel="stylesheet" href="{% static 'core/camscan.css' %}?v=20261217-2">
@@ -29,497 +28,434 @@
 <script src="{% static 'core/camscan.js' %}?v=20261217-2"></script>
 <script src="{% static 'core/pwa.js' %}" defer></script>
 
+<script>
+/* Apply saved palette before first paint so there is no colour flash */
+(function(){try{
+    var p=localStorage.getItem("k8-interface-palette");
+    if(["emerald","navy","ocean","burgundy","violet"].indexOf(p)<0)p="emerald";
+    document.documentElement.setAttribute("data-palette",p);
+}catch(e){document.documentElement.setAttribute("data-palette","emerald");}})();
+</script>
+
 <style>
-:root {
-    --k8-navy:#17243a;
-    --k8-navy-light:#243650;
-    --k8-gold:#d71920;
-    --k8-gold-soft:#fcebec;
-    --k8-sidebar-bg:#17243a;
-    --k8-parchment:#f4f6f9;
-    --k8-text:#202b3c;
-    --k8-muted:#748094;
-    --k8-border:#e2e7ee;
-    --k8-surface:#fff;
-    --k8-background:#f4f6f9;
-    --k8-button:#17243a;
-    --k8-danger:#d71920;
-    --k8-sidebar-width:252px;
-    --k8-header-height:68px;
-    --k8-radius:13px;
-    --k8-shadow:0 8px 26px rgba(23,36,58,.065);
-    --k8-sans:"Inter","Segoe UI",system-ui,sans-serif;
-}
+/* ---------- Design tokens ---------- */
+:root{
+    /* palette: emerald (default) */
+    --sb:#06302e; --sb-2:#0a3f3c; --sb-text:#c3d8d4; --sb-muted:#86a8a2;
+    --accent:#c6f432; --accent-ink:#0b2b1b;
+    --primary:#0b7a5a; --primary-ink:#fff;
 
-body[data-palette="emerald"] {
-    --k8-navy:#123b35;
-    --k8-navy-light:#1d5148;
-    --k8-gold:#a6c94a;
-    --k8-gold-soft:#edf4df;
-    --k8-sidebar-bg:#123b35;
-    --k8-button:#123b35;
-}
-body[data-palette="slate"] {
-    --k8-navy:#263445;
-    --k8-navy-light:#34475d;
-    --k8-gold:#4d8acb;
-    --k8-gold-soft:#eaf2fb;
-    --k8-sidebar-bg:#263445;
-    --k8-button:#263445;
-}
-body[data-palette="burgundy"] {
-    --k8-navy:#482632;
-    --k8-navy-light:#633746;
-    --k8-gold:#c69a65;
-    --k8-gold-soft:#f5eee8;
-    --k8-sidebar-bg:#482632;
-    --k8-button:#482632;
-}
+    --k8-sidebar-width:256px;
+    --k8-header-height:64px;
+    --k8-sans:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
 
-[data-theme="dark"] {
-    --k8-text:#edf1f7;
-    --k8-muted:#a3afc0;
-    --k8-border:#2d3a4e;
-    --k8-surface:#192538;
-    --k8-background:#111b2a;
-    --k8-gold-soft:#29374b;
-    --k8-shadow:0 8px 26px rgba(0,0,0,.24);
+    --bg:#f5f6f6; --surface:#fff; --panel:#f1f4f3;
+    --text:#12211f; --muted:#6b7b78; --line:#e4e9e8;
+    --danger:#dc3545; --ok:#16a34a; --warn:#f59e0b;
+    --shadow:0 1px 2px rgba(10,30,28,.04),0 6px 20px rgba(10,30,28,.05);
+    --radius:14px;
 }
-[data-theme="dark"][data-palette="emerald"] {
-    --k8-navy:#0d2b27;
-    --k8-navy-light:#174139;
-    --k8-sidebar-bg:#0d2b27;
-    --k8-gold-soft:#263b32;
-    --k8-button:#174139;
+html[data-palette="navy"]{--sb:#17243a;--sb-2:#22334d;--sb-text:#c5cfdd;--sb-muted:#8e9db4;--accent:#ff5a60;--accent-ink:#fff;--primary:#d71920}
+html[data-palette="ocean"]{--sb:#0b2547;--sb-2:#123563;--sb-text:#c2d3ea;--sb-muted:#86a0c5;--accent:#4cc9f0;--accent-ink:#06223f;--primary:#1d6fd1}
+html[data-palette="burgundy"]{--sb:#3a1422;--sb-2:#52202f;--sb-text:#e7cdd4;--sb-muted:#b58a96;--accent:#f4b860;--accent-ink:#3a1422;--primary:#a02a4b}
+html[data-palette="violet"]{--sb:#261748;--sb-2:#37246a;--sb-text:#d6cdee;--sb-muted:#a094c8;--accent:#c4a8ff;--accent-ink:#261748;--primary:#6d3fd1}
+
+[data-theme="dark"]{
+    --bg:#0c1514; --surface:#131f1e; --panel:#1a2928;
+    --text:#e9f1ef; --muted:#93a8a4; --line:#253634;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
 }
-[data-theme="dark"][data-palette="slate"] {
-    --k8-navy:#1a2635;
-    --k8-navy-light:#293b50;
-    --k8-sidebar-bg:#1a2635;
-    --k8-gold-soft:#28384a;
-    --k8-button:#293b50;
-}
-[data-theme="dark"][data-palette="burgundy"] {
-    --k8-navy:#321d27;
-    --k8-navy-light:#4b2c39;
-    --k8-sidebar-bg:#321d27;
-    --k8-gold-soft:#3b2a32;
-    --k8-button:#4b2c39;
+[data-theme="dark"][data-palette="x"]{}
+
+/* Legacy variable aliases so existing manager pages keep working */
+:root,[data-theme]{
+    --k8-navy:var(--sb); --k8-navy-light:var(--sb-2); --k8-sidebar-bg:var(--sb);
+    --k8-gold:var(--primary); --k8-gold-soft:color-mix(in srgb,var(--primary) 12%,var(--surface));
+    --k8-parchment:var(--bg); --k8-text:var(--text); --k8-muted:var(--muted);
+    --k8-border:var(--line); --k8-surface:var(--surface); --k8-background:var(--bg);
+    --k8-button:var(--primary); --k8-danger:var(--danger); --k8-radius:var(--radius);
+    --k8-shadow:var(--shadow);
 }
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body.has-shell{
-    margin:0;
-    min-height:100vh;
-    background:var(--k8-background);
-    color:var(--k8-text);
-    font-family:var(--k8-sans);
-    -webkit-font-smoothing:antialiased;
+    margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+    font-family:var(--k8-sans);font-size:14px;-webkit-font-smoothing:antialiased;
 }
-body.has-shell button,
-body.has-shell input,
-body.has-shell select,
-body.has-shell textarea{font:inherit}
-body.has-shell h1,
-body.has-shell h2,
-body.has-shell h3{letter-spacing:-.035em}
+body.has-shell button,body.has-shell input,body.has-shell select,body.has-shell textarea{font:inherit}
+body.has-shell h1,body.has-shell h2,body.has-shell h3{letter-spacing:-.02em}
 a{color:inherit}
+svg.i{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-/* Header */
-body.has-shell header{
-    height:var(--k8-header-height);
-    padding:0 24px;
-    display:flex;
-    align-items:center;
-    gap:17px;
-    position:fixed;
-    z-index:100;
-    inset:0 0 auto;
-    background:var(--k8-surface);
-    border-bottom:1px solid var(--k8-border);
-    box-shadow:0 2px 12px rgba(23,36,58,.035);
+/* ---------- Sidebar ---------- */
+.sidebar{
+    position:fixed;inset:0 auto 0 0;z-index:90;width:var(--k8-sidebar-width);
+    display:flex;flex-direction:column;background:var(--sb);color:var(--sb-text);
+    transition:width .2s;
 }
-.menu-trigger{
-    width:40px;height:40px;flex:0 0 40px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:5px;background:var(--k8-navy);border:1px solid var(--k8-navy);
-    border-radius:11px;cursor:pointer;
+.sb-brand{
+    height:var(--k8-header-height);flex:0 0 auto;padding:0 18px;display:flex;align-items:center;
+    gap:11px;text-decoration:none;color:#fff;border-bottom:1px solid rgba(255,255,255,.07);
 }
-.menu-trigger span{width:18px;height:2px;background:#fff;border-radius:4px}
-.menu-trigger:hover{filter:brightness(1.15)}
-.brand{
-    width:calc(var(--k8-sidebar-width) - 25px);
-    flex-shrink:0;display:flex;align-items:center;text-decoration:none;
+.sb-logo{
+    width:36px;height:36px;border-radius:10px;background:var(--accent);
+    display:grid;place-items:center;overflow:hidden;flex:0 0 36px;
 }
-.brand-mark{max-width:145px;max-height:39px;object-fit:contain;object-position:left}
-[data-theme="dark"] .brand-mark,
-[data-theme="dark"] .sidebar-brand img{filter:brightness(0) invert(1)}
-.hsearch{flex:1;max-width:520px;margin:0 auto 0 8px}
+.sb-logo img{width:26px;height:26px;object-fit:contain}
+.sb-brand b{display:block;font-size:16px;font-weight:800;line-height:1.1}
+.sb-brand small{display:block;margin-top:2px;font-size:11px;color:var(--sb-muted)}
+.sb-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 12px 24px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.sb-scroll::-webkit-scrollbar{width:5px}
+.sb-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:9px}
+.sb-close{display:none}
+
+.sb-link,.nav-group>summary{
+    min-height:42px;padding:0 12px;margin:2px 0;display:flex;align-items:center;gap:12px;
+    border-radius:10px;color:var(--sb-text);font-size:13px;font-weight:500;
+    text-decoration:none;cursor:pointer;list-style:none;position:relative;
+    transition:background .15s,color .15s;
+}
+.nav-group>summary::-webkit-details-marker{display:none}
+.sb-link:hover,.nav-group>summary:hover{background:rgba(255,255,255,.07);color:#fff}
+.sb-link.on{background:rgba(255,255,255,.1);color:var(--accent);font-weight:700}
+.nav-group>summary .chev{margin-left:auto;width:16px;height:16px;transition:transform .2s}
+.nav-group[open]>summary .chev{transform:rotate(180deg)}
+.nav-group[open]>summary{background:rgba(255,255,255,.09);color:#fff}
+.nav-group.has-active>summary{color:var(--accent)}
+.nav-group-links{
+    margin:4px 0 8px 22px;padding-left:10px;border-left:1px solid rgba(255,255,255,.14);
+}
+.nav{
+    min-height:38px;padding:0 10px;margin:1px 0;display:flex;align-items:center;gap:11px;
+    border-radius:9px;color:var(--sb-muted);font-size:12.5px;font-weight:500;text-decoration:none;
+    transition:background .15s,color .15s;
+}
+.nav:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav.on{background:rgba(255,255,255,.1);color:var(--accent);font-weight:700}
+.nav svg.i{width:16px;height:16px;flex-basis:16px}
+.label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-foot{flex:0 0 auto;padding:12px 18px;border-top:1px solid rgba(255,255,255,.07);color:var(--sb-muted);font-size:11px}
+
+/* collapsed (desktop) */
+@media(min-width:761px){
+    body.nav-collapsed{--k8-sidebar-width:78px}
+    body.nav-collapsed .sb-brand div:not(.sb-logo),
+    body.nav-collapsed .sb-link .label,body.nav-collapsed .nav-group>summary .label,
+    body.nav-collapsed .nav-group>summary .chev,body.nav-collapsed .nav-group-links,
+    body.nav-collapsed .sb-foot{display:none}
+    body.nav-collapsed .sb-brand{justify-content:center;padding:0}
+    body.nav-collapsed .sb-link,body.nav-collapsed .nav-group>summary{justify-content:center;padding:0}
+    body.nav-collapsed .sb-scroll{padding:14px 10px}
+}
+
+/* ---------- Header ---------- */
+body.has-shell header.topbar{
+    position:fixed;inset:0 0 auto var(--k8-sidebar-width);z-index:80;height:var(--k8-header-height);
+    padding:0 24px;display:flex;align-items:center;gap:14px;
+    background:var(--surface);border-bottom:1px solid var(--line);transition:left .2s;
+}
+.icon-btn{
+    width:40px;height:40px;flex:0 0 40px;display:inline-flex;align-items:center;justify-content:center;
+    color:var(--text);background:transparent;border:1px solid transparent;border-radius:10px;
+    cursor:pointer;position:relative;text-decoration:none;
+}
+.icon-btn:hover{background:var(--panel)}
+.icon-btn .badge{
+    position:absolute;top:7px;right:7px;min-width:9px;height:9px;border-radius:9px;
+    background:var(--danger);border:2px solid var(--surface);
+}
+.crumbs{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.crumbs a{text-decoration:none}.crumbs a:hover{color:var(--text)}
+.crumbs b{color:var(--text);font-weight:600}
+.hsearch{flex:1;max-width:460px;margin:0 auto}
+.hsearch label{position:relative;display:block}
+.hsearch svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);width:17px;height:17px}
 .hsearch input{
-    width:100%;height:41px;padding:0 15px;
-    color:var(--k8-text);background:var(--k8-background);
-    border:1px solid var(--k8-border);border-radius:10px;outline:none;
+    width:100%;height:40px;padding:0 14px 0 38px;color:var(--text);background:var(--bg);
+    border:1px solid var(--line);border-radius:10px;outline:none;
 }
-.hsearch input:focus{background:var(--k8-surface);border-color:var(--k8-gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--k8-gold) 16%,transparent)}
-.hsearch input::placeholder{color:var(--k8-muted)}
-.who{
-    display:flex;align-items:center;gap:12px;margin-left:auto;
-    color:var(--k8-muted);font-size:12px;font-weight:600;white-space:nowrap;
-}
-.staff-name{color:var(--k8-text)}
-.who a{color:var(--k8-gold);text-decoration:none;font-weight:700}
-.who a:hover{text-decoration:underline}
-.header-tools{display:flex;align-items:center;gap:8px}
-.theme-toggle,.palette-select{
-    height:38px;border:1px solid var(--k8-border);border-radius:10px;
-    background:var(--k8-surface);color:var(--k8-text);
-}
-.theme-toggle{
-    width:38px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
-}
-.theme-toggle:hover{background:var(--k8-gold-soft);border-color:var(--k8-gold)}
-.theme-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hsearch input:focus{background:var(--surface);border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
+.hsearch input::placeholder{color:var(--muted)}
+.tools{display:flex;align-items:center;gap:4px;margin-left:auto}
+.hsearch+.tools{margin-left:0}
 .theme-toggle .i-sun{display:none}
 [data-theme="dark"] .theme-toggle .i-moon{display:none}
 [data-theme="dark"] .theme-toggle .i-sun{display:block}
-.palette-select{max-width:125px;padding:0 9px;font-size:11px;font-weight:600;cursor:pointer}
 
-/* Manager sidebar */
-.sidebar{
-    position:fixed;top:var(--k8-header-height);bottom:0;left:0;z-index:90;
-    width:var(--k8-sidebar-width);padding:17px 12px 25px;
-    overflow-y:auto;overflow-x:hidden;background:var(--k8-sidebar-bg);color:#edf2f8;
-    border-right:1px solid rgba(255,255,255,.06);
-    scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;
+.pop{position:relative}
+.pop-panel{
+    position:absolute;top:calc(100% + 8px);right:0;z-index:120;min-width:230px;padding:12px;
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.18);
+    opacity:0;visibility:hidden;transform:translateY(-4px);transition:.16s;
 }
-.sidebar::-webkit-scrollbar{width:5px}
-.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:20px}
-.sidebar-head{display:none}
-.sidebar-brand img{max-width:115px;max-height:35px;object-fit:contain}
-.sidebar-home{
-    min-height:44px;display:flex;align-items:center;gap:12px;
-    margin:2px 0 12px;padding:0 12px;border-radius:10px;
-    color:#dce4ef;text-decoration:none;font-size:13px;font-weight:600;
+.pop.open .pop-panel{opacity:1;visibility:visible;transform:none}
+.pop-panel h4{margin:2px 4px 10px;font-size:12px;font-weight:700;color:var(--muted)}
+.swatches{display:grid;gap:6px}
+.swatch{
+    display:flex;align-items:center;gap:11px;width:100%;padding:8px 10px;color:var(--text);
+    background:transparent;border:1px solid var(--line);border-radius:10px;cursor:pointer;text-align:left;font-weight:600;font-size:13px;
 }
-.sidebar-home:hover{background:rgba(255,255,255,.08);color:#fff}
-.sidebar-home.on{background:rgba(255,255,255,.13);color:#fff}
-.sidebar-home svg,.sidebar .nav svg{
-    width:18px;height:18px;flex:0 0 18px;fill:none;
-    stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
-}
-.sidebar .nav-group{margin:5px 0}
-.sidebar .nav-group summary{
-    min-height:39px;padding:0 11px;display:flex;align-items:center;
-    justify-content:space-between;gap:8px;border-radius:9px;
-    color:#aebbd0;cursor:pointer;list-style:none;
-    font-size:10px;font-weight:800;letter-spacing:1.35px;text-transform:uppercase;
-}
-.sidebar .nav-group summary::-webkit-details-marker{display:none}
-.sidebar .nav-group summary:hover{background:rgba(255,255,255,.07);color:#fff}
-.sidebar .nav-group summary:after{
-    content:"";width:7px;height:7px;flex:0 0 7px;
-    border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
-    transform:rotate(45deg) translateY(-2px);transition:transform .18s;
-}
-.sidebar .nav-group:not([open]) summary:after{transform:rotate(-45deg)}
-.sidebar .nav-group-links{padding:2px 0 7px}
-.sidebar .nav{
-    position:relative;min-height:43px;display:flex;align-items:center;gap:12px;
-    margin:2px 0;padding:0 12px;border-radius:9px;
-    color:#c5cfdd;font-size:12px;font-weight:500;text-decoration:none;
-    transition:color .16s,background .16s,transform .16s;
-}
-.sidebar .nav:hover{color:#fff;background:rgba(255,255,255,.085);transform:translateX(2px)}
-.sidebar .nav.on{
-    color:#fff;background:color-mix(in srgb,var(--k8-gold) 23%,transparent);
-    font-weight:700;
-}
-.sidebar .nav.on:before{
-    content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;
-    background:var(--k8-gold);border-radius:0 3px 3px 0;
-}
-.sidebar .nav.on svg{color:var(--k8-gold)}
-.sidebar .label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swatch:hover{background:var(--panel)}
+.swatch[aria-pressed="true"]{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,transparent)}
+.swatch i{display:flex;width:34px;height:22px;border-radius:7px;overflow:hidden;border:1px solid rgba(0,0,0,.1);flex:0 0 34px}
+.swatch i b{flex:1}.swatch i b+b{flex:.6}
+.swatch .tick{margin-left:auto;opacity:0;color:var(--primary)}
+.swatch[aria-pressed="true"] .tick{opacity:1}
+.mode-row{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mode-row button{flex:1;height:34px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:9px;cursor:pointer;font-weight:600;font-size:12px}
+.mode-row button:hover{border-color:var(--primary)}
 
-/* Content area */
+.user-btn{
+    display:flex;align-items:center;gap:10px;height:44px;margin-left:6px;padding:0 8px 0 12px;
+    color:var(--text);background:transparent;border:0;border-left:1px solid var(--line);border-radius:0;cursor:pointer;text-align:left;
+}
+.avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--primary);color:var(--primary-ink);font-weight:800;font-size:13px}
+.user-btn b{display:block;font-size:13px;font-weight:700;line-height:1.15}
+.user-btn small{display:block;font-size:11px;color:var(--muted)}
+.menu-list a,.menu-list button{
+    display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;color:var(--text);
+    background:transparent;border:0;border-radius:9px;text-decoration:none;cursor:pointer;font-size:13px;font-weight:600;text-align:left;
+}
+.menu-list a:hover,.menu-list button:hover{background:var(--panel)}
+.menu-list .out{color:var(--danger)}
+
+/* ---------- Content ---------- */
 main{
     min-height:100vh;margin-left:var(--k8-sidebar-width);
-    padding:calc(var(--k8-header-height) + 27px) 30px 40px;
-    transition:margin-left .2s;
+    padding:calc(var(--k8-header-height) + 26px) 30px 40px;transition:margin-left .2s;
 }
 main>:first-child{margin-top:0}
-.tabstrip{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:20px}
-.tabstrip a{
-    min-height:39px;padding:0 14px;display:inline-flex;align-items:center;
-    color:var(--k8-muted);background:var(--k8-surface);
-    border:1px solid var(--k8-border);border-radius:9px;
-    font-size:12px;font-weight:600;text-decoration:none;
+.tabstrip{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:20px}
+.tabstrip a{min-height:38px;padding:0 14px;display:inline-flex;align-items:center;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:600;text-decoration:none}
+.tabstrip a:hover{color:var(--text);border-color:var(--primary)}
+.tabstrip a.on{color:var(--primary-ink);background:var(--primary);border-color:var(--primary)}
+.muted{color:var(--muted)}
+.kbd-hints{font-size:11px;color:var(--muted);padding-top:15px;border-top:1px solid var(--line)}
+kbd{display:inline-block;min-width:19px;padding:2px 5px;text-align:center;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:4px;font:700 10px var(--k8-sans)}
+body.has-shell input:not([type=checkbox]):not([type=radio]),body.has-shell select,body.has-shell textarea{
+    color:var(--text);background-color:var(--surface);border-color:var(--line);border-radius:9px;
 }
-.tabstrip a:hover{color:var(--k8-text);background:var(--k8-gold-soft);border-color:var(--k8-gold)}
-.tabstrip a.on{color:#fff;background:var(--k8-navy);border-color:var(--k8-navy)}
-.muted{color:var(--k8-muted)}
-.kbd-hints{font-size:11px;color:var(--k8-muted);padding-top:15px;border-top:1px solid var(--k8-border)}
-kbd{
-    display:inline-block;min-width:19px;padding:2px 5px;text-align:center;
-    color:var(--k8-muted);background:var(--k8-surface);
-    border:1px solid var(--k8-border);border-radius:4px;
-    font:700 10px var(--k8-sans);box-shadow:0 1px 0 var(--k8-border);
-}
+body.has-shell button.primary,body.has-shell .btn-primary,body.has-shell input[type=submit]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .nav-scrim,.bottom-nav{display:none}
 
-/* General polish for existing dashboard components */
-body.has-shell .card,
-body.has-shell .panel,
-body.has-shell .dashboard-card,
-body.has-shell .stat-card{
-    border-color:var(--k8-border);
-}
-body.has-shell input,
-body.has-shell select,
-body.has-shell textarea{
-    color:var(--k8-text);
-}
-body.has-shell input:not([type=checkbox]):not([type=radio]),
-body.has-shell select,
-body.has-shell textarea{
-    background-color:var(--k8-surface);
-    border-color:var(--k8-border);
-    border-radius:9px;
-}
-body.has-shell button.primary,
-body.has-shell .btn-primary,
-body.has-shell input[type=submit]{
-    background:var(--k8-button);border-color:var(--k8-button);color:#fff;
-}
+/* toasts */
+.toasts{position:fixed;top:calc(var(--k8-header-height) + 12px);right:20px;z-index:200;display:flex;flex-direction:column;gap:9px;width:min(370px,calc(100vw - 30px))}
+.toast{padding:13px 16px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-left:4px solid var(--primary);border-radius:11px;box-shadow:var(--shadow);font-size:13px;line-height:1.5;animation:toast-in .25s ease-out}
+.toast.success{border-left-color:var(--ok)}.toast.error{border-left-color:var(--danger)}.toast.warning{border-left-color:var(--warn)}
+@keyframes toast-in{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 50%,transparent);outline-offset:2px}
+.sidebar a:focus-visible,.sidebar summary:focus-visible,.pos-sidebar button:focus-visible{outline-color:var(--accent)}
 
-/* Notifications */
-.toasts{
-    position:fixed;top:calc(var(--k8-header-height) + 13px);right:20px;z-index:200;
-    display:flex;flex-direction:column;gap:9px;width:min(370px,calc(100vw - 30px));
-}
-.toast{
-    padding:13px 16px;background:var(--k8-surface);color:var(--k8-text);
-    border:1px solid var(--k8-border);border-left:4px solid var(--k8-navy);
-    border-radius:11px;box-shadow:var(--k8-shadow);font-size:13px;line-height:1.5;
-    animation:toast-enter .25s ease-out;
-}
-.toast.success{border-left-color:#23865b}
-.toast.error{border-left-color:#d71920}
-.toast.warning{border-left-color:#c18a26}
-@keyframes toast-enter{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
-
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
-    outline:3px solid color-mix(in srgb,var(--k8-gold) 55%,transparent);outline-offset:2px;
-}
-.sidebar a:focus-visible,.pos-sidebar button:focus-visible,.pos-sidebar a:focus-visible{outline-color:#fff}
-
-/* Cashier quick menu */
-.sidebar-backdrop{
-    position:fixed;inset:0;z-index:9998;background:rgba(10,15,25,.6);
-    backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:.25s ease;
-}
+/* ---------- Cashier quick menu (POS) ---------- */
+.sidebar-backdrop{position:fixed;inset:0;z-index:9998;background:rgba(10,15,25,.6);backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:.25s}
 .sidebar-backdrop.visible{opacity:1;visibility:visible}
-.pos-sidebar{
-    position:fixed;z-index:9999;top:0;left:0;bottom:0;width:285px;max-width:88vw;
-    display:flex;flex-direction:column;background:var(--k8-sidebar-bg);color:#edf2f8;
-    border-right:1px solid rgba(255,255,255,.1);box-shadow:15px 0 45px rgba(0,0,0,.35);
-    transform:translateX(-105%);visibility:hidden;
-    transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s;overflow-y:auto;
-}
-.pos-sidebar.is-open{transform:translateX(0);visibility:visible}
-.sidebar-header{
-    min-height:76px;padding:16px 18px;display:flex;align-items:center;
-    justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.12);
-}
-.sidebar-brand{display:flex;align-items:center;gap:12px}
-.sidebar-logo{
-    width:42px;height:42px;display:block;padding:3px;object-fit:contain;
-    background:#fff;border:1px solid #e2e7ee;border-radius:10px;
-}
-.sidebar-brand strong,.sidebar-brand small,.sidebar-user strong,.sidebar-user small{display:block}
-.sidebar-brand strong{font-size:16px;font-weight:700;color:#fff}
-.sidebar-brand small{margin-top:4px;font-size:10px;letter-spacing:1.3px;color:#b8c5d7}
-.sidebar-close{
-    width:36px;height:36px;background:transparent;color:#dce4ef;
-    border:1px solid rgba(255,255,255,.18);border-radius:10px;font-size:23px;cursor:pointer;
-}
-.sidebar-close:hover{background:rgba(255,255,255,.1);color:#fff}
-.sidebar-user{
-    margin:18px 14px;padding:14px;display:flex;align-items:center;gap:12px;
-    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;
-}
-.sidebar-avatar{
-    width:40px;height:40px;display:grid;place-items:center;
-    background:var(--k8-gold);border:2px solid rgba(255,255,255,.5);
-    color:#fff;border-radius:50%;font-weight:800;
-}
-.sidebar-user strong{font-size:13px;color:#fff}
-.sidebar-user small{margin-top:4px;font-size:11px;color:#bdc9d9}
+.pos-sidebar{position:fixed;z-index:9999;inset:0 auto 0 0;width:285px;max-width:88vw;display:flex;flex-direction:column;background:var(--sb);color:#edf2f8;border-right:1px solid rgba(255,255,255,.1);box-shadow:15px 0 45px rgba(0,0,0,.35);transform:translateX(-105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s;overflow-y:auto}
+.pos-sidebar.is-open{transform:none;visibility:visible}
+.pos-sidebar .sidebar-header{min-height:76px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.12)}
+.pos-sidebar .sidebar-brand{display:flex;align-items:center;gap:12px}
+.pos-sidebar .sidebar-logo{width:42px;height:42px;padding:3px;object-fit:contain;background:#fff;border-radius:10px}
+.pos-sidebar .sidebar-brand strong,.pos-sidebar .sidebar-brand small,.pos-sidebar .sidebar-user strong,.pos-sidebar .sidebar-user small{display:block}
+.pos-sidebar .sidebar-brand strong{font-size:16px;color:#fff}
+.pos-sidebar .sidebar-brand small{margin-top:4px;font-size:10px;letter-spacing:1.3px;color:var(--sb-muted)}
+.sidebar-close{width:36px;height:36px;background:transparent;color:#dce4ef;border:1px solid rgba(255,255,255,.18);border-radius:10px;font-size:23px;cursor:pointer}
+.sidebar-user{margin:18px 14px;padding:14px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px}
+.sidebar-avatar{width:40px;height:40px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);border-radius:50%;font-weight:800}
+.sidebar-user strong{font-size:13px;color:#fff}.sidebar-user small{margin-top:4px;font-size:11px;color:var(--sb-muted)}
 .sidebar-navigation{padding:0 12px}
-.sidebar-label{
-    display:block;padding:17px 10px 9px;color:#9eafc6;
-    font-size:10px;font-weight:800;letter-spacing:1.5px;
-}
-.sidebar-item{
-    width:100%;min-height:46px;padding:0 12px;margin:3px 0;
-    display:flex;align-items:center;gap:12px;background:transparent;
-    color:#dce4ef;border:0;border-radius:10px;text-align:left;
-    font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;
-    transition:background .18s,color .18s;
-}
+.sidebar-label{display:block;padding:17px 10px 9px;color:var(--sb-muted);font-size:11px;font-weight:700}
+.sidebar-item{width:100%;min-height:46px;padding:0 12px;margin:3px 0;display:flex;align-items:center;gap:12px;background:transparent;color:#dce4ef;border:0;border-radius:10px;text-align:left;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
 .sidebar-item:hover{background:rgba(255,255,255,.09);color:#fff}
-.sidebar-item.active{background:rgba(255,255,255,.13);color:#fff;box-shadow:inset 3px 0 var(--k8-gold)}
-.sidebar-icon{width:23px;text-align:center;font-size:18px;color:#c4d0df}
+.sidebar-item.active{background:rgba(255,255,255,.13);color:#fff;box-shadow:inset 3px 0 var(--accent)}
+.sidebar-icon{width:23px;text-align:center;font-size:18px}
 .sidebar-bottom{margin-top:auto;padding:14px 12px 18px;border-top:1px solid rgba(255,255,255,.12)}
-.lock-item{background:rgba(255,255,255,.06)}
-.logout-item{color:#ffb8bb}
-.logout-item .sidebar-icon{color:#ffb8bb}
-.sidebar-footer{padding:17px 10px 0;color:#bdc9d9;font-size:11px;line-height:1.7}
-.sidebar-footer small{color:#8294ad}
+.lock-item{background:rgba(255,255,255,.06)}.logout-item,.logout-item .sidebar-icon{color:#ffb8bb}
+.sidebar-footer{padding:17px 10px 0;color:var(--sb-muted);font-size:11px;line-height:1.7}
 
-/* Desktop compact navigation */
-@media(min-width:761px){
-    body.has-shell.nav-collapsed{--k8-sidebar-width:76px}
-    body.has-shell.nav-collapsed .sidebar{padding-right:8px;padding-left:8px}
-    body.has-shell.nav-collapsed .sidebar .nav-group summary{justify-content:center;font-size:0;padding:0}
-    body.has-shell.nav-collapsed .sidebar .nav-group summary:after{display:none}
-    body.has-shell.nav-collapsed .sidebar .nav-group:not([open]) .nav-group-links{display:none}
-    body.has-shell.nav-collapsed .sidebar .nav-group-links{padding-top:2px}
-    body.has-shell.nav-collapsed .sidebar .nav-group summary{height:13px;min-height:13px;margin:8px 0}
-    body.has-shell.nav-collapsed .sidebar .label,
-    body.has-shell.nav-collapsed .sidebar-home span{display:none}
-    body.has-shell.nav-collapsed .sidebar .nav,
-    body.has-shell.nav-collapsed .sidebar-home{justify-content:center;gap:0;padding:0}
-    body.has-shell.nav-collapsed .sidebar .nav svg,
-    body.has-shell.nav-collapsed .sidebar-home svg{width:21px;height:21px;flex-basis:21px}
-    body.has-shell.nav-collapsed .brand{width:50px;justify-content:center}
-    body.has-shell.nav-collapsed .brand-mark{max-width:38px;max-height:38px;object-position:center}
-}
-
-/* Tablet */
+/* ---------- Responsive ---------- */
 @media(max-width:1050px){
-    :root{--k8-sidebar-width:225px}
-    body.has-shell header{padding:0 18px}
-    main{padding-left:23px;padding-right:23px}
+    :root{--k8-sidebar-width:228px}
+    body.has-shell header.topbar{padding:0 16px}
+    main{padding-left:22px;padding-right:22px}
+    .crumbs{display:none}
 }
-
-/* Mobile */
 @media(max-width:760px){
-    :root{--k8-header-height:60px}
-    body.has-shell header{padding:0 12px;gap:10px}
-    .brand{width:auto;min-width:70px}
-    .brand-mark{max-width:100px;max-height:32px}
+    :root{--k8-header-height:58px}
+    body.has-shell header.topbar{left:0;padding:0 10px;gap:6px}
+    .user-btn div{display:none}.user-btn{padding:0 4px 0 8px;margin-left:2px}
     .hsearch{margin:0;max-width:none;min-width:0}
-    .hsearch input{height:36px;padding:0 10px;font-size:12px}
-    .who{gap:7px;font-size:11px}
-    .staff-name{display:none}
-    .header-tools{gap:5px}
-    .theme-toggle{width:34px;height:34px;flex:0 0 34px}
-    .palette-select{height:34px;max-width:94px;padding:0 5px;font-size:10px}
-    .menu-trigger{width:36px;height:36px;flex-basis:36px}
-    .sidebar{
-        top:0;bottom:0;left:0;width:min(290px,85vw);padding:15px 14px 35px;
-        z-index:301;transform:translateX(-105%);visibility:hidden;
-        transition:transform .25s ease,visibility .25s;
-        box-shadow:12px 0 35px rgba(0,0,0,.35);
-    }
-    .sidebar.is-open{transform:translateX(0);visibility:visible}
-    .sidebar-head{
-        display:flex;height:48px;align-items:center;justify-content:space-between;
-        padding:0 5px;margin-bottom:18px;border-bottom:1px solid rgba(255,255,255,.12);
-    }
-    .nav-close{
-        width:34px;height:34px;display:flex;align-items:center;justify-content:center;
-        color:#fff;background:rgba(255,255,255,.1);border:0;border-radius:10px;cursor:pointer;
-    }
-    .nav-close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-    .nav-scrim{
-        position:fixed;inset:0;z-index:300;display:block;visibility:hidden;opacity:0;
-        background:rgba(10,15,25,.6);border:0;transition:opacity .2s,visibility .2s;
-    }
+    .sidebar{width:min(300px,86vw);z-index:301;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s;box-shadow:12px 0 35px rgba(0,0,0,.35)}
+    .sidebar.is-open{transform:none;visibility:visible}
+    .sb-close{display:flex;margin-left:auto;width:34px;height:34px;align-items:center;justify-content:center;color:#fff;background:rgba(255,255,255,.1);border:0;border-radius:10px;cursor:pointer}
+    .nav-scrim{position:fixed;inset:0;z-index:300;display:block;visibility:hidden;opacity:0;background:rgba(10,15,25,.6);border:0;transition:opacity .2s,visibility .2s}
     .nav-scrim.is-open{visibility:visible;opacity:1}
-    main{margin-left:0;padding:calc(var(--k8-header-height) + 17px) 15px 90px}
-    .bottom-nav{
-        position:fixed;display:flex;align-items:stretch;justify-content:space-around;
-        left:0;right:0;bottom:0;z-index:150;min-height:62px;
-        padding:5px 7px max(5px,env(safe-area-inset-bottom));
-        background:var(--k8-sidebar-bg);box-shadow:0 -4px 18px rgba(23,36,58,.18);
-    }
-    .bottom-nav a,.bottom-nav button{
-        min-width:55px;flex:1;display:flex;flex-direction:column;align-items:center;
-        justify-content:center;gap:4px;color:#c5cfdd;background:transparent;
-        border:0;border-radius:10px;text-decoration:none;font-size:10px;font-weight:600;cursor:pointer;
-    }
-    .bottom-nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    .bottom-nav a.on,.bottom-nav button:active{color:#fff;background:rgba(255,255,255,.12)}
-    .bottom-nav a.on svg{color:var(--k8-gold)}
+    main{margin-left:0;padding:calc(var(--k8-header-height) + 16px) 14px 90px}
+    .bottom-nav{position:fixed;display:flex;justify-content:space-around;left:0;right:0;bottom:0;z-index:150;min-height:62px;padding:5px 7px max(5px,env(safe-area-inset-bottom));background:var(--sb);box-shadow:0 -4px 18px rgba(0,0,0,.2)}
+    .bottom-nav a,.bottom-nav button{min-width:55px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--sb-text);background:transparent;border:0;border-radius:10px;text-decoration:none;font-size:10px;font-weight:600;cursor:pointer}
+    .bottom-nav a.on{color:var(--accent);background:rgba(255,255,255,.1)}
     .kbd-hints{display:none}
-    .toasts{top:calc(var(--k8-header-height) + 9px);right:10px;width:calc(100vw - 20px)}
-    .pos-sidebar{width:285px}
+    .toasts{right:10px;width:calc(100vw - 20px)}
+    .pop-panel{position:fixed;top:calc(var(--k8-header-height) + 6px);right:10px;left:10px;min-width:0}
 }
-@media(max-width:390px){
-    .brand-mark{max-width:78px}
-    body.has-shell header{gap:7px;padding:0 9px}
-    .hsearch input{font-size:11px}
-    .who{font-size:10px}
-    .palette-select{max-width:78px}
-}
-@media(prefers-reduced-motion:reduce){
-    *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 
 {% block head %}{% endblock %}
 </head>
 
-<body class="has-shell" data-theme="light" data-palette="classic" data-scanner-mode="{{ scanner_mode|default:'USB_CAMERA' }}">
+<body class="has-shell" data-theme="light" data-scanner-mode="{{ scanner_mode|default:'USB_CAMERA' }}">
 
-<header>
-    <button type="button" class="menu-trigger" id="menu-open"
-        aria-label="Minimize main navigation" aria-expanded="true" aria-controls="workspace-nav">
-        <span></span><span></span><span></span>
+<!-- ================= Sidebar ================= -->
+<nav class="sidebar" id="workspace-nav" aria-label="Main navigation">
+    <a class="sb-brand" href="/manage/" aria-label="Manager home">
+        <span class="sb-logo"><img src="{% static 'core/logo-mark.png' %}?v=20261217-2" alt=""></span>
+        <div><b>K8 Systems</b><small>Shop management</small></div>
+        <button type="button" class="sb-close" id="nav-close" aria-label="Close navigation">
+            <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+    </a>
+
+    <div class="sb-scroll">
+        <a class="sb-link{% if home_on %} on{% endif %}" href="/manage/" title="Dashboard" {% if home_on %}aria-current="page"{% endif %}>
+            <svg class="i" viewBox="0 0 24 24"><path d="{{ icons.home }}"/></svg><span class="label">Dashboard</span>
+        </a>
+
+        {% if "sales.make" in perms %}
+        <a class="sb-link" href="/app/pos/" title="Open POS">
+            <svg class="i" viewBox="0 0 24 24"><path d="{{ icons.bag }}"/></svg><span class="label">Open POS</span>
+        </a>
+        {% endif %}
+
+        {% regroup nav by group as nav_groups %}
+        {% for group in nav_groups %}
+        <details class="nav-group" data-group="{{ group.grouper|default:'Workspace'|lower }}">
+            <summary title="{{ group.grouper|default:'Workspace' }}">
+                <span class="gicon"></span>
+                <span class="label">{{ group.grouper|default:"Workspace" }}</span>
+                <svg class="i chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="nav-group-links">
+                {% for item in group.list %}
+                <a class="nav{% if item.on %} on{% endif %}" href="{{ item.url }}" title="{{ item.label }}" {% if item.on %}aria-current="page"{% endif %}>
+                    <svg class="i" viewBox="0 0 24 24"><path d="{{ item.icon }}"/></svg><span class="label">{{ item.label }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </details>
+        {% endfor %}
+
+        {% if "stock.view" in perms %}
+        <!-- Stocktaking -->
+        <details class="nav-group" data-group="stocktaking">
+            <summary title="Stocktaking">
+                <span class="gicon"></span><span class="label">Stocktaking</span>
+                <svg class="i chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="nav-group-links">
+                <a class="nav" data-match="/manage/stocktaking/" data-exact href="/manage/stocktaking/">
+                    <svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg><span class="label">Stock counts</span>
+                </a>
+                <a class="nav" data-match="/manage/stocktaking/new/" href="/manage/stocktaking/new/">
+                    <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="label">Start a count</span>
+                </a>
+                <a class="nav" data-match="/manage/stocktaking/variances/" href="/manage/stocktaking/variances/">
+                    <svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 3 5-7"/></svg><span class="label">Variance report</span>
+                </a>
+            </div>
+        </details>
+        {% endif %}
+
+        {% if is_manager %}
+        <!-- Devices -->
+        <details class="nav-group" data-group="devices">
+            <summary title="Devices">
+                <span class="gicon"></span><span class="label">Manage devices</span>
+                <svg class="i chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="nav-group-links">
+                <a class="nav" data-match="/manage/devices/" data-exact href="/manage/devices/">
+                    <svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4"/></svg><span class="label">All devices</span>
+                </a>
+                <a class="nav" data-match="/manage/devices/printers/" href="/manage/devices/printers/">
+                    <svg class="i" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg><span class="label">Printers</span>
+                </a>
+                <a class="nav" data-match="/manage/devices/scanners/" href="/manage/devices/scanners/">
+                    <svg class="i" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg><span class="label">Scanners</span>
+                </a>
+            </div>
+        </details>
+        <a class="sb-link" href="/admin/" title="System administration">
+            <svg class="i" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+            <span class="label">System administration</span>
+        </a>
+        {% endif %}
+    </div>
+    <div class="sb-foot">K8 Systems POS &middot; Manager workspace</div>
+</nav>
+
+<button type="button" class="nav-scrim" id="nav-scrim" aria-label="Close navigation" tabindex="-1"></button>
+
+<!-- ================= Header ================= -->
+<header class="topbar">
+    <button type="button" class="icon-btn" id="menu-open" aria-label="Minimize main navigation" aria-expanded="true" aria-controls="workspace-nav">
+        <svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
     </button>
 
-    <a class="brand" href="/manage/" accesskey="h" aria-label="Manager home">
-        <img class="brand-mark" src="{% static 'core/logo-mark.png' %}?v=20261217-2" alt="K8 Systems">
-    </a>
+    <div class="crumbs"><a href="/manage/">Home</a><span>&rsaquo;</span><b>{% block crumb %}Dashboard{% endblock %}</b></div>
 
     {% if "products.view" in perms %}
     <form class="hsearch" action="/manage/products/" method="get" role="search">
-        <input type="search" name="q" data-header-search
-            placeholder="Search products  ( / )" aria-label="Search products" autocomplete="off">
+        <label>
+            <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" name="q" data-header-search placeholder="Search products  ( / )" aria-label="Search products" autocomplete="off">
+        </label>
     </form>
     {% endif %}
 
-    <div class="who">
-        <span class="staff-name">{{ staff_name }} &middot;</span>
-        <a href="#" id="logout-link">Log out</a>
-    </div>
+    <div class="tools">
+        <!-- Theme picker -->
+        <div class="pop" id="theme-pop">
+            <button type="button" class="icon-btn" id="theme-btn" aria-label="Choose theme" aria-haspopup="true" aria-expanded="false" title="Themes">
+                <svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-3.9-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>
+            </button>
+            <div class="pop-panel" role="menu">
+                <h4>Colour theme</h4>
+                <div class="swatches" id="swatches">
+                    <button type="button" class="swatch" data-pal="emerald"><i><b style="background:#06302e"></b><b style="background:#c6f432"></b></i>Emerald<svg class="i tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></button>
+                    <button type="button" class="swatch" data-pal="navy"><i><b style="background:#17243a"></b><b style="background:#d71920"></b></i>Navy &amp; red<svg class="i tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></button>
+                    <button type="button" class="swatch" data-pal="ocean"><i><b style="background:#0b2547"></b><b style="background:#4cc9f0"></b></i>Ocean<svg class="i tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></button>
+                    <button type="button" class="swatch" data-pal="burgundy"><i><b style="background:#3a1422"></b><b style="background:#f4b860"></b></i>Burgundy<svg class="i tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></button>
+                    <button type="button" class="swatch" data-pal="violet"><i><b style="background:#261748"></b><b style="background:#c4a8ff"></b></i>Violet<svg class="i tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></button>
+                </div>
+                <div class="mode-row">
+                    <button type="button" data-theme-toggle class="theme-toggle">Light / dark mode</button>
+                </div>
+            </div>
+        </div>
 
-    <div class="header-tools">
-        <select class="palette-select" id="palette-select" aria-label="Choose interface colour">
-            <option value="classic">Classic</option>
-            <option value="emerald">Emerald</option>
-            <option value="slate">Slate</option>
-            <option value="burgundy">Burgundy</option>
-        </select>
+        <a class="icon-btn" href="{% if 'stock.view' in perms %}/manage/stock/?low=1{% else %}/manage/{% endif %}" aria-label="Alerts" title="Alerts">
+            <svg class="i" viewBox="0 0 24 24"><path d="{{ icons.bell }}"/></svg>
+            {% if low_count or refund_count or pending_receivings %}<span class="badge"></span>{% endif %}
+        </a>
 
-        <button type="button" class="theme-toggle" data-theme-toggle
-            aria-label="Switch light and dark mode" title="Switch light and dark mode">
-            <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>
-            </svg>
-            <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="4"/>
-                <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>
-            </svg>
-        </button>
+        <!-- User menu -->
+        <div class="pop" id="user-pop">
+            <button type="button" class="user-btn" id="user-btn" aria-haspopup="true" aria-expanded="false">
+                <span class="avatar">{{ staff_name|default:"M"|slice:":1"|upper }}</span>
+                <div><b>{{ staff_name|default:"Manager" }}</b><small>{% if is_manager %}Manager{% else %}Staff{% endif %}</small></div>
+                <svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--muted)"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="pop-panel menu-list" role="menu" style="min-width:190px">
+                <a href="/manage/"><svg class="i" viewBox="0 0 24 24"><path d="{{ icons.home }}"/></svg>Dashboard</a>
+                <button type="button" class="out" id="logout-link"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
+            </div>
+        </div>
     </div>
 </header>
 
 <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 
+<!-- Cashier quick menu (POS hooks retained) -->
 <aside class="pos-sidebar" id="pos-sidebar" aria-label="Cashier quick menu">
     <div class="sidebar-header">
         <div class="sidebar-brand">
@@ -528,502 +464,269 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         </div>
         <button type="button" id="menu-close" class="sidebar-close" aria-label="Close menu">&times;</button>
     </div>
-
     <div class="sidebar-user">
         <div class="sidebar-avatar">{{ request.user.username|default:"C"|slice:":1"|upper }}</div>
-        <div>
-            <strong>{{ request.user.username }}</strong>
-            <small>Cashier terminal</small>
-        </div>
+        <div><strong>{{ request.user.username }}</strong><small>Cashier terminal</small></div>
     </div>
-
     <nav class="sidebar-navigation">
-        <span class="sidebar-label">WORKSPACE</span>
-        <button type="button" class="sidebar-item active" id="menu-sales">
-            <span class="sidebar-icon">▦</span><span>Current Sale</span>
-        </button>
-        <button type="button" class="sidebar-item" data-act="shift">
-            <span class="sidebar-icon">▥</span><span>Sales Summary</span>
-        </button>
-        <button type="button" class="sidebar-item" data-act="retrieve">
-            <span class="sidebar-icon">↻</span><span>Held Sales</span>
-        </button>
-
-        <span class="sidebar-label">TOOLS</span>
-        <button type="button" class="sidebar-item" data-act="search">
-            <span class="sidebar-icon">⌕</span><span>Product Search</span>
-        </button>
-        <button type="button" class="sidebar-item" data-act="help">
-            <span class="sidebar-icon">?</span><span>Help &amp; Shortcuts</span>
-        </button>
-        <button type="button" class="sidebar-item" id="sidebar-settings">
-            <span class="sidebar-icon">⚙</span><span>Settings</span>
-        </button>
-        <button type="button" class="sidebar-item" id="sidebar-concern">
-            <span class="sidebar-icon">!</span><span>Raise a Concern</span>
-        </button>
+        <span class="sidebar-label">Workspace</span>
+        <button type="button" class="sidebar-item active" id="menu-sales"><span class="sidebar-icon">▦</span><span>Current Sale</span></button>
+        <button type="button" class="sidebar-item" data-act="shift"><span class="sidebar-icon">▥</span><span>Sales Summary</span></button>
+        <button type="button" class="sidebar-item" data-act="retrieve"><span class="sidebar-icon">↻</span><span>Held Sales</span></button>
+        <span class="sidebar-label">Tools</span>
+        <button type="button" class="sidebar-item" data-act="search"><span class="sidebar-icon">⌕</span><span>Product Search</span></button>
+        <button type="button" class="sidebar-item" data-act="help"><span class="sidebar-icon">?</span><span>Help &amp; Shortcuts</span></button>
+        <button type="button" class="sidebar-item" id="sidebar-settings"><span class="sidebar-icon">⚙</span><span>Settings</span></button>
+        <button type="button" class="sidebar-item" id="sidebar-concern"><span class="sidebar-icon">!</span><span>Raise a Concern</span></button>
     </nav>
-
     <div class="sidebar-bottom">
-        <button type="button" class="sidebar-item lock-item" id="b-lock">
-            <span class="sidebar-icon">▣</span><span>Lock Terminal</span>
-        </button>
-        <button type="button" class="sidebar-item logout-item" id="b-logout">
-            <span class="sidebar-icon">⇥</span><span>Sign Out</span>
-        </button>
+        <button type="button" class="sidebar-item lock-item" id="b-lock"><span class="sidebar-icon">▣</span><span>Lock Terminal</span></button>
+        <button type="button" class="sidebar-item logout-item" id="b-logout"><span class="sidebar-icon">⇥</span><span>Sign Out</span></button>
         <div class="sidebar-footer">K8 Systems POS<br><small>Secure cashier terminal</small></div>
     </div>
 </aside>
 
-<nav class="sidebar" id="workspace-nav" aria-label="Main navigation">
-    <div class="sidebar-head">
-        <a class="sidebar-brand" href="/manage/" aria-label="Manager home">
-            <img src="{% static 'core/logo-mark.png' %}?v=20261217-2" alt="K8 Systems">
-        </a>
-        <button type="button" class="nav-close" id="nav-close" aria-label="Close navigation">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
-    </div>
-
-    <a class="sidebar-home{% if home_on %} on{% endif %}" href="/manage/" title="Home"
-       {% if home_on %}aria-current="page"{% endif %}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons.home }}"/></svg>
-        <span>Home</span>
-    </a>
-
-    {% if "sales.make" in perms %}
-    <a class="nav" href="/app/pos/" title="Open POS">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons.bag }}"/></svg>
-        <span class="label">Open POS</span>
-    </a>
-    {% endif %}
-
-    {% regroup nav by group as nav_groups %}
-    {% for group in nav_groups %}
-    <details class="nav-group" open>
-        <summary>{{ group.grouper|default:"WORKSPACE" }}</summary>
-        <div class="nav-group-links">
-            {% for item in group.list %}
-            <a class="nav{% if item.on %} on{% endif %}" href="{{ item.url }}"
-               title="{{ item.label }}" {% if item.on %}aria-current="page"{% endif %}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ item.icon }}"/></svg>
-                <span class="label">{{ item.label }}</span>
-            </a>
-            {% endfor %}
-        </div>
-    </details>
-    {% endfor %}
-</nav>
-
-<button type="button" class="nav-scrim" id="nav-scrim"
-    aria-label="Close navigation" tabindex="-1"></button>
-
 <nav class="bottom-nav" aria-label="Quick navigation">
-    <a href="/manage/"{% if home_on %} class="on" aria-current="page"{% endif %}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons.home }}"/></svg>
-        Home
-    </a>
-    <a href="{% if 'products.view' in perms %}/manage/products/{% else %}/manage/{% endif %}"
-       {% if quick_search_on %}class="on" aria-current="page"{% endif %}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons.search }}"/></svg>
-        Search
-    </a>
-    <a href="{% if 'stock.view' in perms %}/manage/stock/?low=1{% else %}/manage/{% endif %}"
-       {% if quick_alerts_on %}class="on" aria-current="page"{% endif %}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons.bell }}"/></svg>
-        Alerts
-    </a>
-    <button type="button" id="mobile-nav-toggle" aria-expanded="false" aria-controls="workspace-nav">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons.menu }}"/></svg>
-        More
-    </button>
+    <a href="/manage/"{% if home_on %} class="on" aria-current="page"{% endif %}><svg class="i" viewBox="0 0 24 24"><path d="{{ icons.home }}"/></svg>Home</a>
+    <a href="{% if 'products.view' in perms %}/manage/products/{% else %}/manage/{% endif %}"{% if quick_search_on %} class="on"{% endif %}><svg class="i" viewBox="0 0 24 24"><path d="{{ icons.search }}"/></svg>Search</a>
+    <a href="{% if 'stock.view' in perms %}/manage/stock/?low=1{% else %}/manage/{% endif %}"{% if quick_alerts_on %} class="on"{% endif %}><svg class="i" viewBox="0 0 24 24"><path d="{{ icons.bell }}"/></svg>Alerts</a>
+    <button type="button" id="mobile-nav-toggle" aria-expanded="false" aria-controls="workspace-nav"><svg class="i" viewBox="0 0 24 24"><path d="{{ icons.menu }}"/></svg>More</button>
 </nav>
 
 {% if messages %}
 <div class="toasts" aria-live="polite">
-    {% for m in messages %}
-    <div class="toast {{ m.tags }}" role="status">{{ m }}</div>
-    {% endfor %}
+    {% for m in messages %}<div class="toast {{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
 </div>
 {% endif %}
 
 <main>
     {% block content %}{% endblock %}
     <p class="muted noprint kbd-hints" style="margin-top:34px">
-        Shortcuts:
-        <kbd>/</kbd> Search &nbsp;
-        <kbd>Alt</kbd> + <kbd>H</kbd> Home &nbsp;
-        <kbd>Esc</kbd> Back &nbsp;
-        <kbd>Enter</kbd> Submit
+        Shortcuts: <kbd>/</kbd> Search &nbsp; <kbd>Alt</kbd> + <kbd>H</kbd> Home &nbsp; <kbd>Esc</kbd> Back &nbsp; <kbd>Enter</kbd> Submit
     </p>
 </main>
 
 <script>
 (function(){
     "use strict";
-
-    var body=document.body;
+    var root=document.documentElement, body=document.body;
     var csrf=(document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)||[])[1]||"";
-    var menuButton=document.getElementById("mobile-nav-toggle");
-    var headerToggle=document.getElementById("menu-open");
+    var PALETTES=["emerald","navy","ocean","burgundy","violet"];
     var nav=document.getElementById("workspace-nav");
     var scrim=document.getElementById("nav-scrim");
-    var closeButton=document.getElementById("nav-close");
-    var paletteSelect=document.getElementById("palette-select");
-    var collapsedKey="manager-nav-collapsed";
-    var paletteKey="k8-interface-palette";
-
+    var menuOpen=document.getElementById("menu-open");
+    var mobileToggle=document.getElementById("mobile-nav-toggle");
+    var navClose=document.getElementById("nav-close");
     function isMobile(){return window.matchMedia("(max-width:760px)").matches;}
 
-    function updateHeaderToggle(){
-        if(!headerToggle)return;
-        var mobileOpen=menuButton&&menuButton.getAttribute("aria-expanded")==="true";
-        var collapsed=body.classList.contains("nav-collapsed");
-        var label=isMobile()
-            ?(mobileOpen?"Close main navigation":"Open main navigation")
-            :(collapsed?"Expand main navigation":"Minimize main navigation");
-        headerToggle.setAttribute("aria-label",label);
-        headerToggle.setAttribute("title",label);
-        headerToggle.setAttribute("aria-expanded",isMobile()?(mobileOpen?"true":"false"):(collapsed?"false":"true"));
-    }
-
-    /* Restore desktop sidebar state */
-    try{
-        if(localStorage.getItem(collapsedKey)==="true")body.classList.add("nav-collapsed");
-    }catch(e){}
-
-    /* Restore selected colour palette */
-    try{
-        var savedPalette=localStorage.getItem(paletteKey);
-        if(["classic","emerald","slate","burgundy"].indexOf(savedPalette)>=0){
-            body.setAttribute("data-palette",savedPalette);
-        }
-    }catch(e){}
-
-    if(paletteSelect){
-        paletteSelect.value=body.getAttribute("data-palette")||"classic";
-        paletteSelect.addEventListener("change",function(){
-            var value=paletteSelect.value;
-            if(["classic","emerald","slate","burgundy"].indexOf(value)<0)return;
-            body.setAttribute("data-palette",value);
-            try{localStorage.setItem(paletteKey,value);}catch(e){}
+    /* ---- Palette ---- */
+    function setPalette(p,save){
+        if(PALETTES.indexOf(p)<0)p="emerald";
+        root.setAttribute("data-palette",p);
+        document.querySelectorAll("#swatches .swatch").forEach(function(b){
+            b.setAttribute("aria-pressed",b.dataset.pal===p?"true":"false");
         });
+        if(save){try{localStorage.setItem("k8-interface-palette",p);}catch(e){}}
+        var m=document.querySelector('meta[name="theme-color"]');
+        if(m)m.setAttribute("content",getComputedStyle(root).getPropertyValue("--sb").trim()||"#06302e");
     }
+    setPalette(root.getAttribute("data-palette"),false);
+    document.getElementById("swatches").addEventListener("click",function(e){
+        var b=e.target.closest(".swatch");if(b)setPalette(b.dataset.pal,true);
+    });
 
-    updateHeaderToggle();
-
-    if(headerToggle){
-        headerToggle.addEventListener("click",function(){
-            if(isMobile()){
-                if(menuButton)menuButton.click();
-                return;
-            }
-            var collapsed=body.classList.toggle("nav-collapsed");
-            try{localStorage.setItem(collapsedKey,collapsed?"true":"false");}catch(e){}
-            updateHeaderToggle();
+    /* ---- Popovers ---- */
+    function pops(){return document.querySelectorAll(".pop");}
+    pops().forEach(function(p){
+        var btn=p.querySelector("button");
+        btn.addEventListener("click",function(e){
+            e.stopPropagation();
+            var open=!p.classList.contains("open");
+            pops().forEach(function(x){x.classList.remove("open");x.querySelector("button").setAttribute("aria-expanded","false");});
+            p.classList.toggle("open",open);btn.setAttribute("aria-expanded",open?"true":"false");
         });
-        window.addEventListener("resize",updateHeaderToggle);
-    }
+        p.querySelector(".pop-panel").addEventListener("click",function(e){e.stopPropagation();});
+    });
+    document.addEventListener("click",function(){pops().forEach(function(x){x.classList.remove("open");});});
 
-    function closeManagerNav(){
-        if(!nav||!scrim||!menuButton)return;
-        nav.classList.remove("is-open");
-        scrim.classList.remove("is-open");
-        menuButton.setAttribute("aria-expanded","false");
-        updateHeaderToggle();
-    }
+    /* ---- Group icons ---- */
+    var ICONS={
+        inventory:'<path d="m10.5 20.5-7-7a4.9 4.9 0 0 1 7-7l7 7a4.9 4.9 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/>',
+        sales:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/>',
+        purchases:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+        customers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+        finance:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.600-1.500-3-1.500-1.700 0-3 .8-3 2s1.300 1.700 3 2 3 .8 3 2-1.300 2-3 2c-1.400 0-2.500-.5-3-1.500M12 6v2M12 16v2"/>',
+        reports:'<path d="M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-8"/>',
+        staff:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M18 8v6M15 11h6"/>',
+        stocktaking:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/>',
+        devices:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+        stock:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+        products:'<path d="M20.6 13.4 13.4 20.600a2 2 0 0 1-2.800 0L3 13V3h10l7.600 7.600a2 2 0 0 1 0 2.800z"/><circle cx="7.500" cy="7.500" r="1"/>',
+        settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
+    };
+    var FALLBACK='<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+    document.querySelectorAll(".nav-group").forEach(function(g){
+        var key=(g.dataset.group||"").toLowerCase(),svg=FALLBACK;
+        for(var k in ICONS){if(key.indexOf(k)===0||key.indexOf(k)>=0){svg=ICONS[k];break;}}
+        g.querySelector(".gicon").innerHTML='<svg class="i" viewBox="0 0 24 24">'+svg+'</svg>';
+    });
 
-    if(menuButton&&nav&&scrim){
-        menuButton.addEventListener("click",function(){
-            var open=menuButton.getAttribute("aria-expanded")!=="true";
-            nav.classList.toggle("is-open",open);
-            scrim.classList.toggle("is-open",open);
-            menuButton.setAttribute("aria-expanded",open?"true":"false");
-            updateHeaderToggle();
-            if(open){
-                var firstLink=nav.querySelector("a");
-                if(firstLink)firstLink.focus();
-            }
+    /* ---- Highlight static links, keep active group open, accordion ---- */
+    var path=location.pathname;
+    document.querySelectorAll("#workspace-nav .nav[data-match]").forEach(function(a){
+        var m=a.dataset.match, hit=a.hasAttribute("data-exact")?path===m:path.indexOf(m)===0;
+        if(hit){a.classList.add("on");a.setAttribute("aria-current","page");}
+    });
+    var groups=Array.prototype.slice.call(document.querySelectorAll("#workspace-nav details.nav-group"));
+    groups.forEach(function(g){
+        if(g.querySelector(".nav.on")){g.open=true;g.classList.add("has-active");}
+    });
+    groups.forEach(function(g){
+        g.addEventListener("toggle",function(){
+            if(!g.open)return;
+            groups.forEach(function(o){if(o!==g)o.open=false;});
         });
-        scrim.addEventListener("click",closeManagerNav);
-        nav.addEventListener("click",function(e){
-            if(e.target.closest("a"))closeManagerNav();
-        });
-        document.addEventListener("keydown",function(e){
-            if(e.key==="Escape"&&menuButton.getAttribute("aria-expanded")==="true"){
-                closeManagerNav();
-                menuButton.focus();
-            }
-        });
-    }
+    });
+    var scroller=document.querySelector(".sb-scroll"),act=nav.querySelector(".nav.on,.sb-link.on");
+    if(act&&scroller){scroller.scrollTop=Math.max(0,act.offsetTop-140);}
 
-    if(closeButton){
-        closeButton.addEventListener("click",function(){
-            closeManagerNav();
-            if(menuButton)menuButton.focus();
-        });
+    /* ---- Collapse / mobile drawer ---- */
+    try{if(localStorage.getItem("manager-nav-collapsed")==="true"&&!isMobile())body.classList.add("nav-collapsed");}catch(e){}
+    function syncHeaderToggle(){
+        var open=mobileToggle&&mobileToggle.getAttribute("aria-expanded")==="true";
+        var col=body.classList.contains("nav-collapsed");
+        var label=isMobile()?(open?"Close main navigation":"Open main navigation"):(col?"Expand main navigation":"Minimize main navigation");
+        menuOpen.setAttribute("aria-label",label);menuOpen.setAttribute("title",label);
     }
-
-    /* Keep the active navigation group expanded */
-    if(nav){
-        var activeLink=nav.querySelector(".nav.on");
-        if(activeLink){
-            var activeGroup=activeLink.closest("details.nav-group");
-            if(activeGroup)activeGroup.open=true;
-        }
+    function closeDrawer(){
+        nav.classList.remove("is-open");scrim.classList.remove("is-open");
+        mobileToggle.setAttribute("aria-expanded","false");syncHeaderToggle();
     }
-
-    /* Logout keeps the existing authentication endpoint */
-    var logoutLink=document.getElementById("logout-link");
-    if(logoutLink){
-        logoutLink.addEventListener("click",function(e){
-            e.preventDefault();
-            logoutLink.style.opacity=".6";
-            logoutLink.style.pointerEvents="none";
-            fetch("/api/auth/logout/",{
-                method:"POST",
-                credentials:"same-origin",
-                headers:{
-                    "X-CSRFToken":decodeURIComponent(csrf),
-                    "Content-Type":"application/json"
-                },
-                body:"{}"
-            })
-            .then(function(response){
-                if(!response.ok)throw new Error("Logout failed");
-                location.href="/app/manager/";
-            })
-            .catch(function(){
-                logoutLink.style.opacity="1";
-                logoutLink.style.pointerEvents="";
-                alert("Unable to log out. Please try again.");
-            });
-        });
+    function toggleDrawer(){
+        var open=mobileToggle.getAttribute("aria-expanded")!=="true";
+        nav.classList.toggle("is-open",open);scrim.classList.toggle("is-open",open);
+        mobileToggle.setAttribute("aria-expanded",open?"true":"false");syncHeaderToggle();
     }
+    menuOpen.addEventListener("click",function(){
+        if(isMobile()){toggleDrawer();return;}
+        var c=body.classList.toggle("nav-collapsed");
+        try{localStorage.setItem("manager-nav-collapsed",c?"true":"false");}catch(e){}
+        syncHeaderToggle();
+    });
+    mobileToggle.addEventListener("click",toggleDrawer);
+    scrim.addEventListener("click",closeDrawer);
+    navClose.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();closeDrawer();});
+    nav.addEventListener("click",function(e){if(isMobile()&&e.target.closest("a.nav,a.sb-link"))closeDrawer();});
+    window.addEventListener("resize",syncHeaderToggle);
+    syncHeaderToggle();
 
-    /* Keyboard shortcuts */
+    /* ---- Logout ---- */
+    var logout=document.getElementById("logout-link");
+    logout.addEventListener("click",function(e){
+        e.preventDefault();logout.disabled=true;
+        fetch("/api/auth/logout/",{method:"POST",credentials:"same-origin",
+            headers:{"X-CSRFToken":decodeURIComponent(csrf),"Content-Type":"application/json"},body:"{}"})
+        .then(function(r){if(!r.ok)throw 0;location.href="/app/manager/";})
+        .catch(function(){logout.disabled=false;alert("Unable to log out. Please try again.");});
+    });
+
+    /* ---- Keyboard ---- */
     document.addEventListener("keydown",function(e){
         var tag=(e.target.tagName||"").toLowerCase();
         var typing=tag==="input"||tag==="textarea"||tag==="select"||e.target.isContentEditable;
-
         if(e.key==="/"&&!typing){
-            var search=document.querySelector("[data-search]")||document.querySelector("[data-header-search]");
-            if(search){
-                e.preventDefault();
-                search.focus();
-                if(typeof search.select==="function")search.select();
-            }
+            var s=document.querySelector("[data-search]")||document.querySelector("[data-header-search]");
+            if(s){e.preventDefault();s.focus();if(s.select)s.select();}
         }
-
-        if(e.altKey&&e.key.toLowerCase()==="h"){
-            location.href="/manage/";
-        }
-
+        if(e.altKey&&e.key.toLowerCase()==="h")location.href="/manage/";
         if(e.key==="Escape"){
+            pops().forEach(function(x){x.classList.remove("open");});
+            if(mobileToggle.getAttribute("aria-expanded")==="true"){closeDrawer();return;}
             var back=document.querySelector("[data-back]");
-            if(back&&!typing){
-                location.href=back.getAttribute("href");
-            }else if(typing){
-                e.target.blur();
-            }
+            if(back&&!typing)location.href=back.getAttribute("href");
+            else if(typing)e.target.blur();
         }
     });
-
-    var first=document.querySelector("[data-autofocus]");
-    if(first)first.focus();
+    var first=document.querySelector("[data-autofocus]");if(first)first.focus();
 })();
 </script>
 
 <script>
-(function(){
-    "use strict";
-    if(!window.CamScan)return;
-    document.querySelectorAll("[data-camera-scan]").forEach(function(input){
-        CamScan.attach(input);
-    });
-})();
+(function(){"use strict";if(!window.CamScan)return;
+document.querySelectorAll("[data-camera-scan]").forEach(function(i){CamScan.attach(i);});})();
 </script>
 
 <script>
-/* Cashier quick-menu open/close controls.
-   Existing POS action buttons and their data-act hooks are retained. */
-(function(){
-    "use strict";
-    var panel=document.getElementById("pos-sidebar");
-    var backdrop=document.getElementById("sidebar-backdrop");
-    var openButton=document.getElementById("menu-open");
-    var closeButton=document.getElementById("menu-close");
-
-    function open(){
-        if(!panel||!backdrop)return;
-        panel.classList.add("is-open");
-        backdrop.classList.add("visible");
-        document.body.style.overflow="hidden";
-    }
-    function close(){
-        if(!panel||!backdrop)return;
-        panel.classList.remove("is-open");
-        backdrop.classList.remove("visible");
-        document.body.style.overflow="";
-    }
-
-    if(closeButton)closeButton.addEventListener("click",close);
-    if(backdrop)backdrop.addEventListener("click",close);
-    document.addEventListener("keydown",function(e){
-        if(e.key==="Escape")close();
-    });
-
-    /* The cashier menu uses the same header menu button on POS pages.
-       Manager pages continue using that button for the manager sidebar. */
-    if(openButton&&panel){
-        openButton.addEventListener("contextmenu",function(e){
-            e.preventDefault();
-            open();
-        });
-    }
+/* Cashier quick menu: right-click the header menu button on POS pages */
+(function(){"use strict";
+var panel=document.getElementById("pos-sidebar"),backdrop=document.getElementById("sidebar-backdrop"),
+    openBtn=document.getElementById("menu-open"),closeBtn=document.getElementById("menu-close");
+function open(){panel.classList.add("is-open");backdrop.classList.add("visible");document.body.style.overflow="hidden";}
+function close(){panel.classList.remove("is-open");backdrop.classList.remove("visible");document.body.style.overflow="";}
+closeBtn.addEventListener("click",close);backdrop.addEventListener("click",close);
+document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+openBtn.addEventListener("contextmenu",function(e){e.preventDefault();open();});
 })();
 </script>
 
 {% if owner_terminal_enabled %}
 <div id="owner-terminal-root" aria-live="polite"></div>
 <style>
-#owner-terminal-root .ot-backdrop{
-    position:fixed;inset:0;z-index:10000;background:rgba(8,22,25,.62);
-    display:grid;place-items:center;padding:18px;
-}
-#owner-terminal-root .ot-panel{
-    width:min(560px,100%);max-height:85vh;overflow:auto;
-    background:var(--k8-surface,#fff);color:var(--k8-text,#183);
-    border-radius:16px;padding:22px;box-shadow:0 24px 80px #0005;
-    border:1px solid var(--k8-border,#ddd);
-}
+#owner-terminal-root .ot-backdrop{position:fixed;inset:0;z-index:10000;background:rgba(8,22,25,.62);display:grid;place-items:center;padding:18px}
+#owner-terminal-root .ot-panel{width:min(560px,100%);max-height:85vh;overflow:auto;background:var(--surface);color:var(--text);border-radius:16px;padding:22px;box-shadow:0 24px 80px #0005;border:1px solid var(--line)}
 #owner-terminal-root h2{margin:0 0 8px}
-#owner-terminal-root .ot-detail{
-    background:var(--k8-background,#f4f7f7);padding:12px;
-    border-radius:10px;overflow-wrap:anywhere;
-}
+#owner-terminal-root .ot-detail{background:var(--bg);padding:12px;border-radius:10px;overflow-wrap:anywhere}
 #owner-terminal-root .ot-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 #owner-terminal-root button{border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer}
-#owner-terminal-root .ot-approve{background:var(--k8-button,#003b3b);color:#fff}
+#owner-terminal-root .ot-approve{background:var(--primary);color:var(--primary-ink)}
 #owner-terminal-root .ot-reject{background:#fcebec;color:#a51e1f}
 #owner-terminal-root .ot-error{color:#a51e1f;min-height:1.3em;font-size:13px}
 </style>
 <script>
-(function(){
-    "use strict";
-    var root=document.getElementById("owner-terminal-root"),busy=false,seen={};
-
-    function csrf(){
-        var m=document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
-        return m?decodeURIComponent(m[1]):"";
-    }
-    function esc(v){
-        return String(v==null?"":v).replace(/[&<>"']/g,function(c){
-            return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+(function(){"use strict";
+var root=document.getElementById("owner-terminal-root"),busy=false,seen={};
+function csrf(){var m=document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);return m?decodeURIComponent(m[1]):"";}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function show(item){
+    if(root.firstChild)return;
+    var backdrop=document.createElement("div");backdrop.className="ot-backdrop";
+    var panel=document.createElement("section");panel.className="ot-panel";
+    var detail=item.detail||{};
+    var rows=[["Cashier",item.cashier],["Till",item.till_name+" (#"+item.till_number+")"],["Action",item.action_label],
+        ["Transaction reference",item.object_ref],["Amount",detail.amount||detail.total||"Not supplied"],
+        ["Discount",detail.discount_percent||detail.percent||detail.discount||"Not applicable"],
+        ["Reason",item.reason||"Not supplied"],["Requested",item.created_at]];
+    panel.innerHTML="<h2>Authorization request</h2><p>Review this restricted POS action. Your password is required to approve or reject.</p>"+
+        '<div class="ot-detail">'+rows.map(function(r){return "<p><b>"+esc(r[0])+":</b> "+esc(r[1])+"</p>";}).join("")+"</div>"+
+        '<label for="ot-password">Owner password or PIN</label>'+
+        '<input id="ot-password" type="password" autocomplete="current-password" style="display:block;width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;margin:7px 0 12px">'+
+        '<div class="ot-error" id="ot-error" role="alert"></div>'+
+        '<div class="ot-actions"><button class="ot-approve" data-decision="approve">Approve</button><button class="ot-reject" data-decision="reject">Reject</button></div>';
+    backdrop.appendChild(panel);root.appendChild(backdrop);
+    panel.querySelectorAll("[data-decision]").forEach(function(btn){
+        btn.addEventListener("click",function(){
+            if(busy)return;
+            var password=panel.querySelector("#ot-password").value,error=panel.querySelector("#ot-error");
+            if(!password){error.textContent="Enter your password to continue.";return;}
+            busy=true;btn.disabled=true;
+            fetch("/api/pos/remote-action/terminal/decision/",{method:"POST",credentials:"same-origin",
+                headers:{"Content-Type":"application/json","X-CSRFToken":csrf()},
+                body:JSON.stringify({request_id:item.id,decision:btn.dataset.decision,password:password})})
+            .then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)throw new Error(d.error||"The decision could not be saved.");return d;});})
+            .then(function(){root.textContent="";seen[item.id]=true;})
+            .catch(function(e){error.textContent=e.message;btn.disabled=false;})
+            .finally(function(){busy=false;var p=panel.querySelector("#ot-password");if(p)p.value="";});
         });
-    }
-    function show(item){
-        if(root.firstChild)return;
-        var backdrop=document.createElement("div");
-        backdrop.className="ot-backdrop";
-        var panel=document.createElement("section");
-        panel.className="ot-panel";
-        var detail=item.detail||{};
-        var rows=[
-            ["Cashier",item.cashier],
-            ["Till",item.till_name+" (#"+item.till_number+")"],
-            ["Action",item.action_label],
-            ["Transaction reference",item.object_ref],
-            ["Amount",detail.amount||detail.total||"Not supplied"],
-            ["Discount",detail.discount_percent||detail.percent||detail.discount||"Not applicable"],
-            ["Reason",item.reason||"Not supplied"],
-            ["Requested",item.created_at]
-        ];
-
-        panel.innerHTML=
-            "<h2>Authorization request</h2>"+
-            "<p>Review this restricted POS action. Your password is required to approve or reject.</p>"+
-            '<div class="ot-detail">'+rows.map(function(r){
-                return "<p><b>"+esc(r[0])+":</b> "+esc(r[1])+"</p>";
-            }).join("")+"</div>"+
-            '<label for="ot-password">Owner password or PIN</label>'+
-            '<input id="ot-password" type="password" autocomplete="current-password" style="display:block;width:100%;padding:12px;border:1px solid #bbc;border-radius:8px;margin:7px 0 12px">'+
-            '<div class="ot-error" id="ot-error" role="alert"></div>'+
-            '<div class="ot-actions">'+
-            '<button class="ot-approve" data-decision="approve">Approve</button>'+
-            '<button class="ot-reject" data-decision="reject">Reject</button>'+
-            "</div>";
-
-        backdrop.appendChild(panel);
-        root.appendChild(backdrop);
-
-        panel.querySelectorAll("[data-decision]").forEach(function(btn){
-            btn.addEventListener("click",function(){
-                if(busy)return;
-                var password=panel.querySelector("#ot-password").value;
-                var error=panel.querySelector("#ot-error");
-                if(!password){error.textContent="Enter your password to continue.";return;}
-
-                busy=true;
-                btn.disabled=true;
-
-                fetch("/api/pos/remote-action/terminal/decision/",{
-                    method:"POST",
-                    credentials:"same-origin",
-                    headers:{
-                        "Content-Type":"application/json",
-                        "X-CSRFToken":csrf()
-                    },
-                    body:JSON.stringify({
-                        request_id:item.id,
-                        decision:btn.dataset.decision,
-                        password:password
-                    })
-                })
-                .then(function(r){
-                    return r.json().then(function(d){
-                        if(!r.ok||!d.ok)throw new Error(d.error||"The decision could not be saved.");
-                        return d;
-                    });
-                })
-                .then(function(){
-                    root.textContent="";
-                    seen[item.id]=true;
-                })
-                .catch(function(e){
-                    error.textContent=e.message;
-                    btn.disabled=false;
-                })
-                .finally(function(){
-                    busy=false;
-                    panel.querySelector("#ot-password").value="";
-                });
-            });
-        });
-    }
-
-    function poll(){
-        if(busy||root.firstChild){
-            window.setTimeout(poll,5000);
-            return;
-        }
-        fetch("/api/pos/remote-action/terminal/pending/",{
-            credentials:"same-origin",cache:"no-store"
-        })
-        .then(function(r){
-            if(!r.ok)throw new Error("");
-            return r.json();
-        })
-        .then(function(d){
-            if(d.ok&&d.requests&&d.requests.length){
-                var item=d.requests.find(function(x){return !seen[x.id];});
-                if(item)show(item);
-            }
-        })
-        .catch(function(){})
-        .finally(function(){window.setTimeout(poll,6000);});
-    }
-    poll();
+    });
+}
+function poll(){
+    if(busy||root.firstChild){setTimeout(poll,5000);return;}
+    fetch("/api/pos/remote-action/terminal/pending/",{credentials:"same-origin",cache:"no-store"})
+    .then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(d){if(d.ok&&d.requests&&d.requests.length){var it=d.requests.find(function(x){return !seen[x.id];});if(it)show(it);}})
+    .catch(function(){}).finally(function(){setTimeout(poll,6000);});
+}
+poll();
 })();
 </script>
 {% endif %}

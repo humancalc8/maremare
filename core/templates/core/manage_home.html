@@ -1,657 +1,367 @@
-
 {% extends "core/base.html" %}
 {% block title %}Manager Dashboard{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
 
 {% block content %}
 <style>
-.wc {
-    --wc-bg: #f4f6f9;
-    --wc-card: #fff;
-    --wc-panel: #f8f9fb;
-    --wc-text: #202b3c;
-    --wc-muted: #748094;
-    --wc-line: #e2e7ee;
-    --wc-red: #d71920;
-    --wc-red-dark: #a9141a;
-    --wc-green: #23865b;
-    --wc-amber: #b98225;
-    color: var(--wc-text);
-    font-family: var(--k8-sans, Inter, sans-serif);
-}
-[data-theme="dark"] .wc {
-    --wc-bg: #111b2a;
-    --wc-card: #192538;
-    --wc-panel: #202e42;
-    --wc-text: #edf1f7;
-    --wc-muted: #a3afc0;
-    --wc-line: #2d3a4e;
-}
-.wc * { box-sizing: border-box; }
+.dash{max-width:1500px}
+.dash h1{margin:0;font-size:clamp(24px,3vw,30px);font-weight:800}
+.dash .sub{margin:6px 0 22px;color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-pad{padding:20px}
+.card h2{margin:0;font-size:16px;font-weight:700}
+.card .hint{margin:4px 0 0;color:var(--muted);font-size:12.5px}
+.sec{margin:26px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sec h2{margin:0;font-size:16px;font-weight:800}.sec span{color:var(--muted);font-size:12px}
 
-.wc .page-heading {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 23px;
-}
-.wc h1 {
-    margin: 0;
-    font-size: clamp(25px, 3vw, 32px);
-    font-weight: 800;
-    letter-spacing: -.04em;
-}
-.wc .subtitle {
-    margin: 7px 0 0;
-    color: var(--wc-muted);
-    font-size: 13px;
-}
-.wc .date-label {
-    color: var(--wc-muted);
-    font-size: 12px;
-    font-weight: 600;
-}
-.wc .section-title {
-    margin: 27px 0 13px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-}
-.wc .section-title h2 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: -.02em;
-}
-.wc .section-title span {
-    color: var(--wc-muted);
-    font-size: 11px;
-}
+/* Quick actions */
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:16px}
+.qa a{display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px 6px;border-radius:12px;text-decoration:none;font-size:12px;font-weight:600;text-align:center;transition:background .15s}
+.qa a:hover{background:var(--panel)}
+.qa i{width:46px;height:46px;display:grid;place-items:center;border-radius:13px;color:#fff}
+.qa i svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.c-lime{background:#c6f432;color:#0b2b1b!important}.c-blue{background:#3b82f6}.c-green{background:#22b573}
+.c-amber{background:#f59e0b}.c-red{background:#ef4444}.c-violet{background:#8b5cf6}.c-teal{background:#14b8a6}
 
-/* Sales overview */
-.wc .overview {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(280px, .9fr);
-    gap: 16px;
-}
-.wc .sales-hero {
-    min-height: 205px;
-    padding: 25px 27px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    border-radius: 17px;
-    color: #fff;
-    background: linear-gradient(135deg, #c8242a, #84151b);
-    box-shadow: 0 12px 30px rgba(120, 20, 25, .17);
-    position: relative;
-    overflow: hidden;
-}
-.wc .sales-hero:after {
-    content: "";
-    position: absolute;
-    width: 230px;
-    height: 230px;
-    border: 1px solid rgba(255,255,255,.13);
-    border-radius: 50%;
-    right: -70px;
-    top: -100px;
-    box-shadow: 0 0 0 25px rgba(255,255,255,.035),
-                0 0 0 55px rgba(255,255,255,.025);
-}
-.wc .eyebrow {
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: .16em;
-    text-transform: uppercase;
-    color: rgba(255,255,255,.78);
-}
-.wc .sales-amount {
-    margin: 12px 0 8px;
-    font-size: clamp(34px, 5vw, 49px);
-    font-weight: 800;
-    letter-spacing: -.045em;
-    line-height: 1.05;
-    font-variant-numeric: tabular-nums;
-}
-.wc .sales-comparison {
-    font-size: 12px;
-    color: rgba(255,255,255,.82);
-}
-.wc .sales-hero .hero-bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 20px;
-}
-.wc .hero-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 35px;
-    padding: 0 13px;
-    color: #fff;
-    border: 1px solid rgba(255,255,255,.4);
-    border-radius: 8px;
-    text-decoration: none;
-    font-size: 11px;
-    font-weight: 700;
-    position: relative;
-    z-index: 1;
-}
-.wc .hero-link:hover {
-    color: #fff;
-    background: rgba(255,255,255,.12);
-}
+/* KPI grid */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px}
+.kpi{padding:18px 20px;display:flex;justify-content:space-between;gap:12px;text-decoration:none;color:var(--text);transition:border-color .15s,transform .15s}
+a.kpi:hover{border-color:var(--primary);transform:translateY(-2px)}
+.kpi .k-label{color:var(--muted);font-size:13px}
+.kpi .k-value{margin:6px 0 10px;font-size:27px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.kpi .k-note{font-size:12px;color:var(--muted)}
+.kpi .k-note b{font-weight:700}.up{color:var(--ok)}.down{color:var(--danger)}.flat{color:var(--muted)}
+.k-ico{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:11px}
+.k-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.t-green{background:#e8f8ef;color:#16a34a}.t-amber{background:#fef3dc;color:#d98a06}.t-red{background:#fde8ea;color:#dc3545}
+.t-blue{background:#e7f0fe;color:#2f6fe4}.t-lime{background:#f1fbd0;color:#4b6a00}.t-violet{background:#f0eaff;color:#7343d6}
+[data-theme="dark"] .k-ico{filter:brightness(.92) saturate(1.1)}
 
-/* Attention panel */
-.wc .attention {
-    padding: 20px;
-    border: 1px solid var(--wc-line);
-    border-radius: 17px;
-    background: var(--wc-card);
-    box-shadow: 0 5px 18px rgba(20,35,55,.035);
-}
-.wc .attention-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-bottom: 13px;
-    border-bottom: 1px solid var(--wc-line);
-}
-.wc .attention-head h2 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 800;
-}
-.wc .attention-head span {
-    color: var(--wc-muted);
-    font-size: 10px;
-}
-.wc .attn {
-    min-height: 51px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 9px 0;
-    border-bottom: 1px solid var(--wc-line);
-}
-.wc .attn:last-child { border-bottom: 0; }
-.wc .attn p {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 12px;
-    font-weight: 600;
-}
-.wc .dot {
-    width: 8px;
-    height: 8px;
-    flex: 0 0 8px;
-    border-radius: 50%;
-    background: var(--wc-amber);
-}
-.wc .dot.red { background: var(--wc-red); }
-.wc .dot.green { background: var(--wc-green); }
-.wc .attn-link {
-    flex: 0 0 auto;
-    color: var(--wc-red);
-    font-size: 11px;
-    font-weight: 800;
-    text-decoration: none;
-}
-.wc .attn-link:hover { text-decoration: underline; }
-.wc .allgood {
-    margin: 15px 0 0;
-    padding: 13px;
-    color: var(--wc-green);
-    background: var(--wc-panel);
-    border-radius: 10px;
-    text-align: center;
-    font-size: 12px;
-    font-weight: 700;
-}
+/* Two-column area */
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;margin-top:16px}
+.chart-wrap{margin-top:16px;min-height:220px}
+.bars{height:220px;display:flex;align-items:flex-end;gap:10px;padding-top:10px;border-bottom:1px solid var(--line)}
+.bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.bars .b span{width:100%;max-width:44px;border-radius:7px 7px 0 0;background:var(--primary);min-height:3px;transition:filter .15s}
+.bars .b:hover span{filter:brightness(1.15)}
+.bars-x{display:flex;gap:10px;margin-top:7px}
+.bars-x div{flex:1;text-align:center;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{margin:16px 0 0;padding:34px 14px;text-align:center;color:var(--muted);background:var(--panel);border-radius:12px;font-size:13px}
+.empty a{color:var(--primary);font-weight:700}
 
-/* Workspace shortcut cards */
-.wc .shortcut-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 13px;
-}
-.wc .shortcut {
-    min-height: 122px;
-    padding: 17px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 17px;
-    color: var(--wc-text);
-    background: var(--wc-card);
-    border: 1px solid var(--wc-line);
-    border-radius: 13px;
-    text-decoration: none;
-    transition: transform .16s, border-color .16s, box-shadow .16s;
-}
-.wc .shortcut:hover {
-    color: var(--wc-text);
-    transform: translateY(-2px);
-    border-color: var(--wc-red);
-    box-shadow: 0 9px 22px rgba(20,35,55,.08);
-}
-.wc .shortcut-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-.wc .shortcut-icon {
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    color: var(--wc-red);
-    background: rgba(215,25,32,.075);
-    border-radius: 10px;
-}
-.wc .shortcut-icon svg {
-    width: 19px;
-    height: 19px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-.wc .shortcut-arrow {
-    color: var(--wc-muted);
-    font-size: 16px;
-}
-.wc .shortcut b {
-    display: block;
-    font-size: 13px;
-    font-weight: 800;
-}
-.wc .shortcut small {
-    display: block;
-    margin-top: 4px;
-    color: var(--wc-muted);
-    font-size: 10px;
-}
-.wc .shortcut.featured {
-    color: #fff;
-    background: #17243a;
-    border-color: #17243a;
-}
-.wc .shortcut.featured:hover {
-    color: #fff;
-    background: #22334d;
-}
-.wc .shortcut.featured .shortcut-icon {
-    color: #fff;
-    background: rgba(255,255,255,.12);
-}
-.wc .shortcut.featured .shortcut-arrow,
-.wc .shortcut.featured small { color: #c5cfdd; }
+/* Sales hero strip inside card */
+.hero-num{margin:10px 0 4px;font-size:clamp(30px,4vw,42px);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.chip.up{background:#e8f8ef}.chip.down{background:#fde8ea}.chip.flat{background:var(--panel)}
 
-/* Quick action strip */
-.wc .quick-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-.wc .quick-action {
-    min-height: 39px;
-    padding: 0 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--wc-text);
-    background: var(--wc-card);
-    border: 1px solid var(--wc-line);
-    border-radius: 9px;
-    text-decoration: none;
-    font-size: 11px;
-    font-weight: 700;
-}
-.wc .quick-action:hover {
-    color: var(--wc-red);
-    border-color: var(--wc-red);
-}
-.wc .quick-action.primary {
-    color: #fff;
-    background: var(--wc-red);
-    border-color: var(--wc-red);
-}
-.wc .quick-action.primary:hover {
-    color: #fff;
-    background: var(--wc-red-dark);
-}
+/* Attention list */
+.attn{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:10px 0;border-bottom:1px solid var(--line)}
+.attn:last-child{border-bottom:0}
+.attn p{margin:0;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--warn)}.dot.red{background:var(--danger)}.dot.green{background:var(--ok)}
+.attn a{color:var(--primary);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}.attn a:hover{text-decoration:underline}
+.allgood{margin:16px 0 0;padding:14px;color:var(--ok);background:var(--panel);border-radius:10px;text-align:center;font-size:13px;font-weight:700}
+
+/* Feature panels (stocktaking / devices) */
+.feature{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fp{padding:22px;display:flex;flex-direction:column;gap:16px}
+.fp-head{display:flex;gap:14px;align-items:center}
+.fp-head .k-ico{width:46px;height:46px;flex-basis:46px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mini div{padding:12px;background:var(--panel);border-radius:11px}
+.mini b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.mini small{color:var(--muted);font-size:11.5px}
+.btn-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:auto}
+.btn{min-height:40px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.solid{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.btn.solid:hover{filter:brightness(1.1);color:var(--primary-ink)}
+
+/* Shortcuts */
+.shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.sc{min-height:118px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);text-decoration:none;transition:transform .15s,border-color .15s,box-shadow .15s}
+.sc:hover{transform:translateY(-2px);border-color:var(--primary);box-shadow:var(--shadow)}
+.sc-top{display:flex;justify-content:space-between;align-items:center}
+.sc .k-ico{background:color-mix(in srgb,var(--primary) 11%,transparent);color:var(--primary);width:38px;height:38px;flex-basis:38px}
+.sc .arrow{color:var(--muted)}
+.sc b{display:block;font-size:13.5px;font-weight:700}.sc small{display:block;margin-top:3px;color:var(--muted);font-size:11.5px}
+.sc.featured{color:#fff;background:var(--sb);border-color:var(--sb)}
+.sc.featured .k-ico{background:rgba(255,255,255,.13);color:var(--accent)}
+.sc.featured small,.sc.featured .arrow{color:var(--sb-text)}
 
 /* Approval popup */
-.owner-approval-layer {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
-    background: rgba(9,19,32,.72);
-    backdrop-filter: blur(5px);
-}
-.owner-approval-layer[hidden] { display: none; }
-.owner-approval-panel {
-    width: min(540px,100%);
-    max-height: 88vh;
-    overflow: auto;
-    padding: 28px;
-    color: var(--k8-text,#17243a);
-    background: var(--k8-surface,#fff);
-    border: 1px solid var(--k8-border,#dce2ea);
-    border-radius: 18px;
-    box-shadow: 0 28px 90px rgba(0,0,0,.3);
-    animation: ownerApprovalIn .22s ease-out;
-}
-.owner-approval-kicker {
-    color: #d71920;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: .16em;
-}
-.owner-approval-panel h2 {
-    margin: 8px 0;
-    font-size: 25px;
-}
-.owner-approval-intro,
-.owner-approval-foot {
-    color: var(--k8-muted,#748094);
-    font-size: 13px;
-    line-height: 1.55;
-}
-.owner-approval-item {
-    margin-top: 16px;
-    padding: 17px;
-    background: var(--k8-background,#f4f6f9);
-    border: 1px solid var(--k8-border,#dce2ea);
-    border-left: 4px solid #d71920;
-    border-radius: 12px;
-}
-.owner-approval-item dl {
-    display: grid;
-    grid-template-columns: 110px 1fr;
-    gap: 8px;
-    margin: 0;
-    font-size: 13px;
-}
-.owner-approval-item dt { color: var(--k8-muted,#748094); }
-.owner-approval-item dd {
-    margin: 0;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-}
-.owner-approval-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 16px;
-}
-.owner-approval-actions button {
-    flex: 1;
-    min-height: 42px;
-    border: 0;
-    border-radius: 9px;
-    font-weight: 800;
-    cursor: pointer;
-}
-.owner-approval-yes { background: #176b43; color: white; }
-.owner-approval-no { background: #a51e1f; color: white; }
+.oa-layer{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(9,19,32,.72);backdrop-filter:blur(5px)}
+.oa-layer[hidden]{display:none}
+.oa-panel{width:min(540px,100%);max-height:88vh;overflow:auto;padding:28px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 28px 90px rgba(0,0,0,.3);animation:oaIn .22s ease-out}
+.oa-kicker{color:var(--danger);font-size:12px;font-weight:800}
+.oa-panel h2{margin:8px 0;font-size:24px}
+.oa-intro,.oa-foot{color:var(--muted);font-size:13px;line-height:1.55}
+.oa-item{margin-top:16px;padding:17px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--danger);border-radius:12px}
+.oa-item dl{display:grid;grid-template-columns:110px 1fr;gap:8px;margin:0;font-size:13px}
+.oa-item dt{color:var(--muted)}.oa-item dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.oa-actions{display:flex;gap:10px;margin-top:16px}
+.oa-actions button{flex:1;min-height:42px;border:0;border-radius:9px;font-weight:800;cursor:pointer;color:#fff}
+.oa-yes{background:#176b43}.oa-no{background:#a51e1f}
+@keyframes oaIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 
-@keyframes ownerApprovalIn {
-    from { opacity: 0; transform: translateY(12px) scale(.98); }
-    to { opacity: 1; transform: none; }
-}
-
-@media(max-width:1050px) {
-    .wc .shortcut-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
-}
-@media(max-width:800px) {
-    .wc .overview { grid-template-columns: 1fr; }
-    .wc .shortcut-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
-@media(max-width:430px) {
-    .wc .shortcut-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
-    .wc .shortcut { min-height: 112px; padding: 12px; }
-    .wc .sales-hero { padding: 21px; }
-    .owner-approval-panel { padding: 20px; }
-    .owner-approval-item dl { grid-template-columns: 90px 1fr; }
-}
-@media(prefers-reduced-motion:reduce) {
-    .wc *, .owner-approval-panel { animation: none !important; transition: none !important; }
-}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.split,.feature{grid-template-columns:1fr}.shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.kpis{gap:10px}.kpi{padding:14px}.kpi .k-value{font-size:22px}.k-ico{width:36px;height:36px;flex-basis:36px}.sc{padding:12px;min-height:104px}.qa{grid-template-columns:repeat(3,1fr)}.oa-panel{padding:20px}.oa-item dl{grid-template-columns:90px 1fr}.mini{grid-template-columns:1fr 1fr 1fr;gap:6px}}
+@media(prefers-reduced-motion:reduce){.oa-panel{animation:none!important}.kpi,.sc{transition:none!important}}
 </style>
 
-<div class="wc">
-    <div class="page-heading">
-        <div>
-            <h1>{{ shop_name }}</h1>
-            <p class="subtitle">Management overview and shop operations.</p>
+<div class="dash">
+    <h1>Dashboard</h1>
+    <p class="sub">Welcome back{% if staff_name %}, {{ staff_name }}{% endif %}. Here&rsquo;s the overview of {{ shop_name }}.</p>
+
+    <!-- Quick actions -->
+    <section class="card card-pad">
+        <h2>Quick actions</h2>
+        <div class="qa">
+            {% if "sales.make" in perms %}
+            <a href="/app/pos/"><i class="c-lime"><svg viewBox="0 0 24 24"><path d="{{ icons.bag }}"/></svg></i>Open POS</a>
+            {% endif %}
+            {% if "products.view" in perms %}
+            <a href="/manage/products/"><i class="c-blue"><svg viewBox="0 0 24 24"><path d="{{ icons.tag }}"/></svg></i>Find product</a>
+            {% endif %}
+            {% if "stock.receive" in perms or "stock.approve_receiving" in perms %}
+            <a href="/manage/receiving/"><i class="c-green"><svg viewBox="0 0 24 24"><path d="{{ icons.truck }}"/></svg></i>Receive stock</a>
+            {% endif %}
+            {% if "stock.view" in perms %}
+            <a href="/manage/stocktaking/new/"><i class="c-violet"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg></i>Start stocktake</a>
+            {% endif %}
+            {% if "staff.manage" in perms %}
+            <a href="/manage/staff/"><i class="c-amber"><svg viewBox="0 0 24 24"><path d="{{ icons.people }}"/></svg></i>Manage staff</a>
+            {% endif %}
+            {% if is_manager %}
+            <a href="/manage/devices/"><i class="c-teal"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></i>Devices</a>
+            {% endif %}
+            {% if low_count %}
+            <a href="/manage/stock/?low=1"><i class="c-red"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.700 3.900a2 2 0 0 0-3.400 0z"/></svg></i>Low stock</a>
+            {% endif %}
         </div>
-        <div class="date-label">Manager workspace</div>
+    </section>
+
+    <!-- KPI cards -->
+    <div class="kpis">
+        {% if sales_today is not None %}
+        <a class="card kpi" href="/manage/sales-report/">
+            <div>
+                <div class="k-label">Today&rsquo;s sales (KES)</div>
+                <div class="k-value">{{ sales_today|floatformat:2 }}</div>
+                <div class="k-note">
+                    {% if sales_delta is not None %}
+                        <b class="{% if sales_delta >= 0 %}up{% else %}down{% endif %}">{% if sales_delta >= 0 %}&uarr; +{% else %}&darr; {% endif %}{{ sales_delta }}%</b> vs last week
+                    {% else %}No sales this weekday last week{% endif %}
+                </div>
+            </div>
+            <span class="k-ico t-lime"><svg viewBox="0 0 24 24"><path d="{{ icons.bag }}"/></svg></span>
+        </a>
+        <div class="card kpi">
+            <div>
+                <div class="k-label">Same day last week</div>
+                <div class="k-value">{{ sales_last_week|floatformat:2|default:"0.00" }}</div>
+                <div class="k-note">KES, completed sales</div>
+            </div>
+            <span class="k-ico t-green"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>
+        </div>
+        {% endif %}
+
+        <a class="card kpi" href="/manage/stock/?low=1">
+            <div>
+                <div class="k-label">Low stock</div>
+                <div class="k-value">{{ low_count|default:0 }}</div>
+                <div class="k-note {% if low_count %}down{% else %}up{% endif %}">{% if low_count %}Needs attention{% else %}All stocked{% endif %}</div>
+            </div>
+            <span class="k-ico t-amber"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.700 3.900a2 2 0 0 0-3.400 0z"/></svg></span>
+        </a>
+
+        <a class="card kpi" href="/manage/receiving/?status=PENDING">
+            <div>
+                <div class="k-label">Deliveries pending</div>
+                <div class="k-value">{{ pending_receivings|default:0 }}</div>
+                <div class="k-note flat">Awaiting approval</div>
+            </div>
+            <span class="k-ico t-blue"><svg viewBox="0 0 24 24"><path d="{{ icons.truck }}"/></svg></span>
+        </a>
+
+        <a class="card kpi" href="/manage/refunds/">
+            <div>
+                <div class="k-label">Refunds pending</div>
+                <div class="k-value">{{ refund_count|default:0 }}</div>
+                <div class="k-note flat">Awaiting approval</div>
+            </div>
+            <span class="k-ico t-red"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5"/></svg></span>
+        </a>
+
+        <a class="card kpi" href="/manage/products/?imported=1&amp;received=1">
+            <div>
+                <div class="k-label">Products to review</div>
+                <div class="k-value">{{ imported_inactive_count|default:0 }}</div>
+                <div class="k-note flat">Newly received</div>
+            </div>
+            <span class="k-ico t-violet"><svg viewBox="0 0 24 24"><path d="{{ icons.tag }}"/></svg></span>
+        </a>
+
+        <a class="card kpi" href="/manage/stocktaking/">
+            <div>
+                <div class="k-label">Open stocktakes</div>
+                <div class="k-value">{{ stocktake_open|default:0 }}</div>
+                <div class="k-note flat">{% if stocktake_last %}Last count {{ stocktake_last }}{% else %}No counts yet{% endif %}</div>
+            </div>
+            <span class="k-ico t-green"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg></span>
+        </a>
+
+        <a class="card kpi" href="/manage/devices/">
+            <div>
+                <div class="k-label">Devices online</div>
+                <div class="k-value">{{ devices_online|default:0 }}{% if devices_total %}<span class="muted" style="font-size:16px;font-weight:600"> / {{ devices_total }}</span>{% endif %}</div>
+                <div class="k-note flat">Printers &amp; scanners</div>
+            </div>
+            <span class="k-ico t-blue"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+        </a>
     </div>
 
-    <div class="overview">
-        {% if sales_today is not None %}
-        <section class="sales-hero">
-            <div class="eyebrow">Today's completed sales · KES</div>
-            <div class="sales-amount">{{ sales_today|floatformat:2 }}</div>
-            <div class="sales-comparison">
-                {% if sales_delta is not None %}
-                    {% if sales_delta >= 0 %}+{% endif %}{{ sales_delta }}% compared with the same weekday last week
-                    (KES {{ sales_last_week|floatformat:2 }})
-                {% else %}
-                    No sales recorded on the same weekday last week for comparison.
+    <!-- Chart + attention -->
+    <div class="split">
+        <section class="card card-pad">
+            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                <div>
+                    <h2>Sales overview</h2>
+                    <p class="hint">Completed sales over recent days (KES)</p>
+                </div>
+                {% if "reports.sales.view" in perms or "reports.financial.view" in perms %}
+                <a class="btn" href="/manage/sales-report/" style="min-height:34px">Sales report</a>
                 {% endif %}
             </div>
-            <div class="hero-bottom">
-                <span class="eyebrow">Live business overview</span>
-                {% if "reports.sales.view" in perms or "reports.financial.view" in perms %}
-                <a href="/manage/sales-report/" class="hero-link">View sales report &rarr;</a>
+            <div class="chart-wrap" id="chart-wrap">
+                {% if sales_series %}
+                    {{ sales_series|json_script:"sales-series" }}
+                    <div class="bars" id="bars"></div>
+                    <div class="bars-x" id="bars-x"></div>
+                {% else %}
+                    <p class="empty">No daily sales series supplied yet.
+                    {% if "reports.sales.view" in perms %}<a href="/manage/charts/">Open sales trends</a>{% endif %}</p>
                 {% endif %}
             </div>
         </section>
-        {% endif %}
 
-        <section class="attention">
-            <div class="attention-head">
-                <h2>Needs attention</h2>
-                <span>Operational alerts</span>
-            </div>
-
+        <section class="card card-pad">
+            <h2>Needs attention</h2>
+            <p class="hint">Operational alerts</p>
+            <div style="margin-top:8px">
             {% if refund_count %}
-            <div class="attn">
-                <p><span class="dot green"></span>{{ refund_count }} refund{{ refund_count|pluralize }} awaiting approval</p>
-                <a class="attn-link" href="/manage/refunds/">Review &rarr;</a>
-            </div>
+            <div class="attn"><p><span class="dot green"></span>{{ refund_count }} refund{{ refund_count|pluralize }} awaiting approval</p><a href="/manage/refunds/">Review</a></div>
             {% endif %}
-
             {% if pending_receivings %}
-            <div class="attn">
-                <p><span class="dot"></span>{{ pending_receivings }} deliver{{ pending_receivings|pluralize:"y,ies" }} awaiting approval</p>
-                <a class="attn-link" href="/manage/receiving/?status=PENDING">Review &rarr;</a>
-            </div>
+            <div class="attn"><p><span class="dot"></span>{{ pending_receivings }} deliver{{ pending_receivings|pluralize:"y,ies" }} awaiting approval</p><a href="/manage/receiving/?status=PENDING">Review</a></div>
             {% endif %}
-
             {% if low_count %}
-            <div class="attn">
-                <p><span class="dot red"></span>{{ low_count }} product{{ low_count|pluralize }} at or below reorder level</p>
-                <a class="attn-link" href="/manage/stock/?low=1">Reorder &rarr;</a>
-            </div>
+            <div class="attn"><p><span class="dot red"></span>{{ low_count }} product{{ low_count|pluralize }} at or below reorder level</p><a href="/manage/stock/?low=1">Reorder</a></div>
             {% endif %}
-
             {% if imported_inactive_count %}
-            <div class="attn">
-                <p><span class="dot green"></span>{{ imported_inactive_count }} received product{{ imported_inactive_count|pluralize }} need review</p>
-                <a class="attn-link" href="/manage/products/?imported=1&amp;received=1">Review &rarr;</a>
-            </div>
+            <div class="attn"><p><span class="dot green"></span>{{ imported_inactive_count }} received product{{ imported_inactive_count|pluralize }} need review</p><a href="/manage/products/?imported=1&amp;received=1">Review</a></div>
             {% endif %}
-
             {% if not refund_count and not pending_receivings and not low_count and not imported_inactive_count %}
             <p class="allgood">All clear. No pending operational alerts.</p>
             {% endif %}
+            </div>
         </section>
     </div>
 
-    {% if "sales.make" in perms or "staff.manage" in perms %}
-    <div class="section-title">
-        <h2>Quick actions</h2>
-        <span>Frequently used tasks</span>
-    </div>
-    <div class="quick-actions">
-        {% if "sales.make" in perms %}
-        <a class="quick-action primary" href="/app/pos/">Open cashier POS &rarr;</a>
-        {% endif %}
-        {% if "staff.manage" in perms %}
-        <a class="quick-action" href="/manage/staff/">Manage staff</a>
-        {% endif %}
-        {% if "products.view" in perms %}
-        <a class="quick-action" href="/manage/products/">Find a product</a>
-        {% endif %}
-        {% if "stock.receive" in perms or "stock.approve_receiving" in perms %}
-        <a class="quick-action" href="/manage/receiving/">Receive stock</a>
-        {% endif %}
-    </div>
-    {% endif %}
-
-    <div class="section-title">
-        <h2>Inventory management</h2>
-        <span>Products and stock control</span>
-    </div>
-    <div class="shortcut-grid">
+    <!-- Stocktaking + devices -->
+    <div class="sec"><h2>Stocktaking and devices</h2><span>Count stock and keep hardware healthy</span></div>
+    <div class="feature">
         {% if "stock.view" in perms %}
-        <a class="shortcut" href="/manage/stock/">
-            <div class="shortcut-top">
-                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="{{ icons.box }}"/></svg></span>
-                <span class="shortcut-arrow">&rarr;</span>
+        <section class="card fp">
+            <div class="fp-head">
+                <span class="k-ico t-violet"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg></span>
+                <div><h2>Stocktaking</h2><p class="hint">Count shelves, compare with system stock and approve adjustments.</p></div>
             </div>
-            <div><b>Stock overview</b><small>{% if low_count %}{{ low_count }} low-stock alerts{% else %}View stock levels{% endif %}</small></div>
-        </a>
-        {% endif %}
-
-        {% if "products.view" in perms %}
-        <a class="shortcut" href="/manage/products/">
-            <div class="shortcut-top">
-                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="{{ icons.tag }}"/></svg></span>
-                <span class="shortcut-arrow">&rarr;</span>
+            <div class="mini">
+                <div><b>{{ stocktake_open|default:0 }}</b><small>Open counts</small></div>
+                <div><b>{{ stocktake_variances|default:0 }}</b><small>Variances to review</small></div>
+                <div><b>{{ stocktake_last|default:"None" }}</b><small>Last count</small></div>
             </div>
-            <div><b>Products</b><small>Browse and manage products</small></div>
-        </a>
-        {% endif %}
-
-        {% if "stock.receive" in perms or "stock.approve_receiving" in perms %}
-        <a class="shortcut" href="/manage/receiving/">
-            <div class="shortcut-top">
-                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="{{ icons.truck }}"/></svg></span>
-                <span class="shortcut-arrow">&rarr;</span>
+            <div class="btn-row">
+                <a class="btn solid" href="/manage/stocktaking/new/">Start a count</a>
+                <a class="btn" href="/manage/stocktaking/">View counts</a>
+                <a class="btn" href="/manage/stocktaking/variances/">Variance report</a>
             </div>
-            <div><b>Stock receiving</b><small>Record and approve deliveries</small></div>
-        </a>
-        {% endif %}
-
-        {% if "products.manage" in perms %}
-        <a class="shortcut" href="/manage/products/?imported=1&amp;received=1">
-            <div class="shortcut-top">
-                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="{{ icons.tag }}"/></svg></span>
-                <span class="shortcut-arrow">&rarr;</span>
-            </div>
-            <div><b>Product review</b><small>Review newly received products</small></div>
-        </a>
-        {% endif %}
-    </div>
-
-    <div class="section-title">
-        <h2>Sales and reporting</h2>
-        <span>Business performance</span>
-    </div>
-    <div class="shortcut-grid">
-        {% if "reports.sales.view" in perms or "reports.financial.view" in perms %}
-        <a class="shortcut featured" href="/manage/sales-report/">
-            <div class="shortcut-top">
-                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="{{ icons.reports }}"/></svg></span>
-                <span class="shortcut-arrow">&rarr;</span>
-            </div>
-            <div><b>Business reports</b><small>Sales and financial reporting</small></div>
-        </a>
-        {% endif %}
-
-        {% if "reports.sales.view" in perms %}
-        <a class="shortcut" href="/manage/charts/">
-            <div class="shortcut-top">
-                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="{{ icons.chart }}"/></svg></span>
-                <span class="shortcut-arrow">&rarr;</span>
-            </div>
-            <div><b>Sales trends</b><small>Review sales performance</small></div>
-        </a>
-        {% endif %}
-
-        {% if "reports.sales.view" in perms or "reports.financial.view" in perms or "stock.view" in perms or "audit.view" in perms %}
-        <a class="shortcut featured" href="/intelligence/">
-            <div class="shortcut-top">
-                <span class="shortcut-icon">
-                    <svg viewBox="0 0 24 24"><path d="M12 2.8 14.2 9l6.2 2.2-6.2 2.2-2.2 6.2-2.2-6.2L3.6 11.2 9.8 9 12 2.8Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
-                </span>
-                <span class="shortcut-arrow">&rarr;</span>
-            </div>
-            <div><b>K8 Intelligence</b><small>Business insights and assistance</small></div>
-        </a>
-        {% endif %}
-    </div>
-
-    <div class="section-title">
-        <h2>People and devices</h2>
-        <span>Shop administration</span>
-    </div>
-    <div class="shortcut-grid">
-        {% if "staff.manage" in perms %}
-        <a class="shortcut" href="/manage/staff/">
-            <div class="shortcut-top">
-                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="{{ icons.people }}"/></svg></span>
-                <span class="shortcut-arrow">&rarr;</span>
-            </div>
-            <div><b>Staff management</b><small>Cashiers and supervisors</small></div>
-        </a>
+        </section>
         {% endif %}
 
         {% if is_manager %}
-        <a class="shortcut" href="/manage/devices/">
-            <div class="shortcut-top">
-                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4M7 8h4M7 11h7"/></svg></span>
-                <span class="shortcut-arrow">&rarr;</span>
+        <section class="card fp">
+            <div class="fp-head">
+                <span class="k-ico t-blue"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+                <div><h2>Manage devices</h2><p class="hint">Printers and scanners connected to your tills.</p></div>
             </div>
-            <div><b>Printers and scanners</b><small>Manage connected devices</small></div>
-        </a>
-
-        <a class="shortcut" href="/admin/">
-            <div class="shortcut-top">
-                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="{{ icons.people }}"/></svg></span>
-                <span class="shortcut-arrow">&rarr;</span>
+            <div class="mini">
+                <div><b>{{ devices_total|default:0 }}</b><small>Registered</small></div>
+                <div><b class="up">{{ devices_online|default:0 }}</b><small>Online</small></div>
+                <div><b class="{% if devices_offline %}down{% endif %}">{{ devices_offline|default:0 }}</b><small>Offline</small></div>
             </div>
-            <div><b>System administration</b><small>Roles and settings</small></div>
-        </a>
+            <div class="btn-row">
+                <a class="btn solid" href="/manage/devices/">Open devices</a>
+                <a class="btn" href="/manage/devices/printers/">Printers</a>
+                <a class="btn" href="/manage/devices/scanners/">Scanners</a>
+            </div>
+        </section>
         {% endif %}
     </div>
+
+    <!-- Shortcuts -->
+    <div class="sec"><h2>Inventory management</h2><span>Products and stock control</span></div>
+    <div class="shortcuts">
+        {% if "stock.view" in perms %}
+        <a class="sc" href="/manage/stock/"><div class="sc-top"><span class="k-ico"><svg viewBox="0 0 24 24"><path d="{{ icons.box }}"/></svg></span><span class="arrow">&rarr;</span></div><div><b>Stock overview</b><small>{% if low_count %}{{ low_count }} low-stock alerts{% else %}View stock levels{% endif %}</small></div></a>
+        {% endif %}
+        {% if "products.view" in perms %}
+        <a class="sc" href="/manage/products/"><div class="sc-top"><span class="k-ico"><svg viewBox="0 0 24 24"><path d="{{ icons.tag }}"/></svg></span><span class="arrow">&rarr;</span></div><div><b>Products</b><small>Browse and manage products</small></div></a>
+        {% endif %}
+        {% if "stock.receive" in perms or "stock.approve_receiving" in perms %}
+        <a class="sc" href="/manage/receiving/"><div class="sc-top"><span class="k-ico"><svg viewBox="0 0 24 24"><path d="{{ icons.truck }}"/></svg></span><span class="arrow">&rarr;</span></div><div><b>Stock receiving</b><small>Record and approve deliveries</small></div></a>
+        {% endif %}
+        {% if "products.manage" in perms %}
+        <a class="sc" href="/manage/products/?imported=1&amp;received=1"><div class="sc-top"><span class="k-ico"><svg viewBox="0 0 24 24"><path d="{{ icons.tag }}"/></svg></span><span class="arrow">&rarr;</span></div><div><b>Product review</b><small>Review newly received products</small></div></a>
+        {% endif %}
+    </div>
+
+    <div class="sec"><h2>Sales and reporting</h2><span>Business performance</span></div>
+    <div class="shortcuts">
+        {% if "reports.sales.view" in perms or "reports.financial.view" in perms %}
+        <a class="sc featured" href="/manage/sales-report/"><div class="sc-top"><span class="k-ico"><svg viewBox="0 0 24 24"><path d="{{ icons.reports }}"/></svg></span><span class="arrow">&rarr;</span></div><div><b>Business reports</b><small>Sales and financial reporting</small></div></a>
+        {% endif %}
+        {% if "reports.sales.view" in perms %}
+        <a class="sc" href="/manage/charts/"><div class="sc-top"><span class="k-ico"><svg viewBox="0 0 24 24"><path d="{{ icons.chart }}"/></svg></span><span class="arrow">&rarr;</span></div><div><b>Sales trends</b><small>Review sales performance</small></div></a>
+        {% endif %}
+        {% if "reports.sales.view" in perms or "reports.financial.view" in perms or "stock.view" in perms or "audit.view" in perms %}
+        <a class="sc featured" href="/intelligence/"><div class="sc-top"><span class="k-ico"><svg viewBox="0 0 24 24"><path d="M12 2.8 14.2 9l6.2 2.2-6.2 2.2-2.2 6.2-2.2-6.2L3.6 11.2 9.8 9 12 2.8Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.100L16 18l2.100-.9L19 15Z"/></svg></span><span class="arrow">&rarr;</span></div><div><b>K8 Intelligence</b><small>Business insights and assistance</small></div></a>
+        {% endif %}
+    </div>
+
+    {% if "staff.manage" in perms or is_manager %}
+    <div class="sec"><h2>People and system</h2><span>Shop administration</span></div>
+    <div class="shortcuts">
+        {% if "staff.manage" in perms %}
+        <a class="sc" href="/manage/staff/"><div class="sc-top"><span class="k-ico"><svg viewBox="0 0 24 24"><path d="{{ icons.people }}"/></svg></span><span class="arrow">&rarr;</span></div><div><b>Staff management</b><small>Cashiers and supervisors</small></div></a>
+        {% endif %}
+        {% if is_manager %}
+        <a class="sc" href="/admin/"><div class="sc-top"><span class="k-ico"><svg viewBox="0 0 24 24"><path d="{{ icons.people }}"/></svg></span><span class="arrow">&rarr;</span></div><div><b>System administration</b><small>Roles and settings</small></div></a>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
 
-<div id="owner-approval-layer" class="owner-approval-layer" hidden aria-live="polite">
-    <section class="owner-approval-panel" role="dialog" aria-modal="true" aria-labelledby="owner-approval-title">
-        <div class="owner-approval-kicker">ACTION REQUIRED</div>
-        <h2 id="owner-approval-title">POS opening request</h2>
-        <p class="owner-approval-intro">A cashier is waiting for your permission to open a till.</p>
+<!-- Owner approval popup -->
+<div id="owner-approval-layer" class="oa-layer" hidden aria-live="polite">
+    <section class="oa-panel" role="dialog" aria-modal="true" aria-labelledby="oa-title">
+        <div class="oa-kicker">Action required</div>
+        <h2 id="oa-title">POS opening request</h2>
+        <p class="oa-intro">A cashier is waiting for your permission to open a till.</p>
         <div id="owner-approval-list"></div>
-        <p class="owner-approval-foot">Requests expire automatically. Only approve a cashier and till you recognise.</p>
+        <p class="oa-foot">Requests expire automatically. Only approve a cashier and till you recognise.</p>
     </section>
 </div>
 
@@ -659,128 +369,75 @@
 (function(){
     "use strict";
 
-    var layer = document.getElementById("owner-approval-layer");
-    var list = document.getElementById("owner-approval-list");
-    if (!layer || !list) return;
-
-    var busy = false;
-
-    function csrf() {
-        var m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
-        return m ? decodeURIComponent(m[1]) : "";
+    /* ---- Sales bars (optional sales_series: [{label, value}]) ---- */
+    var seriesEl=document.getElementById("sales-series");
+    if(seriesEl){
+        try{
+            var data=JSON.parse(seriesEl.textContent)||[];
+            var bars=document.getElementById("bars"),xs=document.getElementById("bars-x");
+            var max=Math.max.apply(null,data.map(function(d){return Number(d.value)||0;}).concat([1]));
+            data.forEach(function(d){
+                var v=Number(d.value)||0,b=document.createElement("div");
+                b.className="b";b.title=d.label+": KES "+v.toLocaleString();
+                var s=document.createElement("span");s.style.height=Math.max(1,v/max*100)+"%";
+                b.appendChild(s);bars.appendChild(b);
+                var x=document.createElement("div");x.textContent=d.label;xs.appendChild(x);
+            });
+        }catch(e){}
     }
 
-    function escapeHtml(value) {
-        return String(value == null ? "" : value).replace(/[&<>"']/g, function(c) {
-            return {
-                "&":"&amp;",
-                "<":"&lt;",
-                ">":"&gt;",
-                '"':"&quot;",
-                "'":"&#39;"
-            }[c];
-        });
+    /* ---- Owner approvals ---- */
+    var layer=document.getElementById("owner-approval-layer");
+    var list=document.getElementById("owner-approval-list");
+    if(!layer||!list)return;
+    var busy=false;
+
+    function csrf(){var m=document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);return m?decodeURIComponent(m[1]):"";}
+    function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+    function decide(id,decision,button){
+        if(busy)return;
+        busy=true;button.disabled=true;
+        fetch("/api/pos/remote-approval/decision/",{
+            method:"POST",credentials:"same-origin",
+            headers:{"Content-Type":"application/json","X-CSRFToken":csrf()},
+            body:JSON.stringify({request_id:id,decision:decision})
+        })
+        .then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});})
+        .then(function(res){
+            if(!res.ok||res.data.ok===false)throw new Error(res.data.error||"Could not record the decision.");
+            busy=false;refresh();
+        })
+        .catch(function(e){alert(e.message||"Could not contact the approval service.");button.disabled=false;busy=false;});
     }
 
-    function decide(id, decision, button) {
-        if (busy) return;
-        busy = true;
-        button.disabled = true;
-
-        fetch("/api/pos/remote-approval/decision/", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": csrf()
-            },
-            body: JSON.stringify({
-                request_id: id,
-                decision: decision
-            })
-        })
-        .then(function(response) {
-            return response.json().then(function(data) {
-                return {ok: response.ok, data: data};
-            });
-        })
-        .then(function(result) {
-            if (!result.ok || result.data.ok === false) {
-                throw new Error(result.data.error || "Could not record the decision.");
-            }
-            refresh();
-        })
-        .catch(function(error) {
-            alert(error.message || "Could not contact the approval service.");
-            button.disabled = false;
-        })
-        .finally(function() {
-            busy = false;
-        });
-    }
-
-    function render(rows) {
-        if (!rows.length) {
-            layer.hidden = true;
-            list.innerHTML = "";
-            return;
-        }
-
-        layer.hidden = false;
-        list.innerHTML = "";
-
-        rows.forEach(function(request) {
-            var card = document.createElement("article");
-            card.className = "owner-approval-item";
-
-            card.innerHTML =
-                '<dl>' +
-                    '<dt>Cashier</dt><dd>' + escapeHtml(request.cashier) + '</dd>' +
-                    '<dt>Till</dt><dd>' + escapeHtml(request.till_name) +
-                        ' (#' + escapeHtml(request.till) + ')</dd>' +
-                    '<dt>Requested</dt><dd>' +
-                        escapeHtml(new Date(request.created_at).toLocaleString()) + '</dd>' +
-                    '<dt>Expires</dt><dd>' +
-                        escapeHtml(new Date(request.expires_at).toLocaleTimeString()) + '</dd>' +
-                '</dl>' +
-                '<div class="owner-approval-actions">' +
-                    '<button class="owner-approval-no" type="button">Reject</button>' +
-                    '<button class="owner-approval-yes" type="button">Approve POS</button>' +
-                '</div>';
-
-            card.querySelector(".owner-approval-no").addEventListener("click", function() {
-                decide(request.id, "reject", this);
-            });
-
-            card.querySelector(".owner-approval-yes").addEventListener("click", function() {
-                decide(request.id, "approve", this);
-            });
-
+    function render(rows){
+        if(!rows.length){layer.hidden=true;list.innerHTML="";return;}
+        layer.hidden=false;list.innerHTML="";
+        rows.forEach(function(r){
+            var card=document.createElement("article");card.className="oa-item";
+            card.innerHTML=
+                "<dl><dt>Cashier</dt><dd>"+esc(r.cashier)+"</dd>"+
+                "<dt>Till</dt><dd>"+esc(r.till_name)+" (#"+esc(r.till)+")</dd>"+
+                "<dt>Requested</dt><dd>"+esc(new Date(r.created_at).toLocaleString())+"</dd>"+
+                "<dt>Expires</dt><dd>"+esc(new Date(r.expires_at).toLocaleTimeString())+"</dd></dl>"+
+                '<div class="oa-actions"><button class="oa-no" type="button">Reject</button>'+
+                '<button class="oa-yes" type="button">Approve POS</button></div>';
+            card.querySelector(".oa-no").addEventListener("click",function(){decide(r.id,"reject",this);});
+            card.querySelector(".oa-yes").addEventListener("click",function(){decide(r.id,"approve",this);});
             list.appendChild(card);
         });
     }
 
-    function refresh() {
-        if (busy) return;
-
-        fetch("/api/pos/remote-approval/queue/", {
-            credentials: "same-origin",
-            cache: "no-store"
-        })
-        .then(function(response) {
-            if (!response.ok) throw new Error("Approval queue unavailable");
-            return response.json();
-        })
-        .then(function(data) {
-            if (data.ok) render(data.requests || []);
-        })
-        .catch(function() {
-            /* Keep the dashboard usable if the approval endpoint is unavailable. */
-        });
+    function refresh(){
+        if(busy)return;
+        fetch("/api/pos/remote-approval/queue/",{credentials:"same-origin",cache:"no-store"})
+        .then(function(r){if(!r.ok)throw new Error("unavailable");return r.json();})
+        .then(function(d){if(d.ok)render(d.requests||[]);})
+        .catch(function(){});
     }
-
     refresh();
-    window.setInterval(refresh, 4000);
+    setInterval(refresh,4000);
 })();
 </script>
 {% endblock %}
